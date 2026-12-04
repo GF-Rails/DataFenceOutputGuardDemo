@@ -1,0 +1,52 @@
+﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
+using DataFence.OutputGuard;
+namespace Demo
+{
+    class Program
+    {
+        // StartDemo in each demo file is demo only, not part of the component.
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            while (true)
+            {
+                Console.WriteLine("=========================================================");
+                Console.WriteLine("=========== DataFenceComponents.com Demo ================");
+                Console.WriteLine("[Licensing Status] " + DataFenceLicense.Status);
+                Console.WriteLine("[Version] " + DataFenceInfo.Description);
+                Console.WriteLine("=========================================================");
+                Console.WriteLine("1. Quick Start (check a model answer before it is shown or parsed)");
+                Console.WriteLine("2. Size, characters, canary tokens and prompt leaks");
+                Console.WriteLine("3. Links, active content and data leaving through URLs");
+                Console.WriteLine("4. Personal data and secrets");
+                Console.WriteLine("5. JSON answers (strict parsing, schema rules, typed objects)");
+                Console.WriteLine("6. Your own policy, audit log and dependency injection");
+                Console.WriteLine("7. About OutputGuard");
+                Console.WriteLine("8. Exit");
+                Console.Write("Select an option: ");
+                string? choice = Console.ReadLine()?.Trim('\uFEFF', ' ', '\t');
+                Console.WriteLine();
+                if (choice is null) return;
+                switch (choice)
+                {
+                    case "1": Demo.Tests.QuickStartDemo.StartDemo(); break;
+                    case "2": Demo.Tests.BoundsAndLeakDemo.StartDemo(); break;
+                    case "3": Demo.Tests.LinksDemo.StartDemo(); break;
+                    case "4": Demo.Tests.PiiAndSecretsDemo.StartDemo(); break;
+                    case "5": Demo.Tests.JsonDemo.StartDemo(); break;
+                    case "6": Demo.Tests.PolicyAuditAndDiDemo.StartDemo(); break;
+                    case "7": About(); break;
+                    case "8": return;
+                    default: Console.WriteLine("Invalid selection.\n"); break;
+                }
+            }
+        }
+        static void About()
+        {
+            Console.WriteLine(DataFenceInfo.Report());
+            Console.WriteLine("DataFence OutputGuard is a free component. No license key is needed.");
+            Console.WriteLine("Also from DataFenceComponents.com: RagGuard, Guardrails and AgentShield.");
+            Console.WriteLine();
+        }
+    }
+}
