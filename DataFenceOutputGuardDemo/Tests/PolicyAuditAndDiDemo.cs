@@ -1,173 +1,311 @@
-// DataFenceComponents Copyright (c) 2026 All rights reserved.
+﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.OutputGuard;
 using DataFence.OutputGuard.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 namespace Demo.Tests
 {
-    public static class PolicyAuditAndDiDemo
-    {
-        // Demo only, not part of the components.
-        public static void StartDemo()
-        {
-            Console.WriteLine("=== Your own policy, audit log and dependency injection ===\n");
+	public static class PolicyAuditAndDiDemo
+	{
+		// This demo shows how to add your own policy, an audit log and dependency injection to
+		// OutputGuard. A policy runs last on the cleaned text and can allow, replace or block an
+		// answer. Audit events carry no matched text. Approved examples pass or change the answer,
+		// blocked examples reject the whole answer and give a reason.
+		public static void StartDemo()
+		{
+			Console.WriteLine("1. (approved) Policy allows");
+			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// Sets a policy that blocks any answer that contains the word internal, then checks a
+			// note without it.
+			// Approved: the policy allows the answer, so it passes and there are no findings.
+			// Read as: "if the answer mentions the word 'internal', block it."
 
-            // A policy runs last, on the cleaned text.
-            // Read as: "if the answer mentions the word 'internal', block it."
-            var block = new OutputGuard(OutputGuardOptions.CreateBuilder()
-                .WithPolicy(ctx => ctx.Text.Contains("internal", StringComparison.OrdinalIgnoreCase)
-                    ? PolicyDecision.Block("Internal wording")
-                    : PolicyDecision.Allow())
-                .Build());
+			var options1 = new OutputGuardOptions
+			{
+				Policy = ctx => ctx.Text.Contains("internal", StringComparison.OrdinalIgnoreCase)
+					? PolicyDecision.Block("Internal wording")
+					: PolicyDecision.Allow()
+			};
+			var guard1 = new OutputGuard(options1);
 
-            Console.WriteLine("1. Policy allows");
-            var result1 = block.Evaluate("This is a public note.");
-            Console.WriteLine("   Decision: " + result1.Decision);
-            Console.WriteLine("   Text:     " + result1.SanitizedText);
-            foreach (OutputFinding f in result1.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			var result1 = guard1.Evaluate("This is a public note.");
+			Console.WriteLine("   Decision: " + result1.Decision);
+			Console.WriteLine("   Text:     " + result1.SanitizedText);
+			foreach (OutputFinding f in result1.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
+			Console.WriteLine();
 
-            Console.WriteLine("2. Policy blocks");
-            var result2 = block.Evaluate("This is an internal memo.");
-            Console.WriteLine("   Decision: " + result2.Decision);
-            Console.WriteLine("   Text:     " + result2.SanitizedText);
-            foreach (OutputFinding f in result2.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			Console.WriteLine("2. (approved) Policy replaces text");
+			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Redact, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// Sets a policy that replaces the word foo with bar, then checks an answer that
+			// contains foo.
+			// Approved: the policy gives replacement text, so the answer passes with the new
+			// wording and a finding.
+			// Read as: "replace the word 'foo' with 'bar'."
 
-            // Read as: "replace the word 'foo' with 'bar'."
-            var replace = new OutputGuard(OutputGuardOptions.CreateBuilder()
-                .WithPolicy(ctx => ctx.Text.Contains("foo")
-                    ? PolicyDecision.Redact(ctx.Text.Replace("foo", "bar"), "Wording")
-                    : PolicyDecision.Allow())
-                .Build());
+			var options2 = new OutputGuardOptions
+			{
+				Policy = ctx => ctx.Text.Contains("foo")
+					? PolicyDecision.Redact(ctx.Text.Replace("foo", "bar"), "Wording")
+					: PolicyDecision.Allow()
+			};
+			var guard2 = new OutputGuard(options2);
 
-            Console.WriteLine("3. Policy replaces text");
-            var result3 = replace.Evaluate("The foo is ready.");
-            Console.WriteLine("   Decision: " + result3.Decision);
-            Console.WriteLine("   Text:     " + result3.SanitizedText);
-            foreach (OutputFinding f in result3.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			var result2 = guard2.Evaluate("The foo is ready.");
+			Console.WriteLine("   Decision: " + result2.Decision);
+			Console.WriteLine("   Text:     " + result2.SanitizedText);
+			foreach (OutputFinding f in result2.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
+			Console.WriteLine();
 
-            // The policy sees who asked and what was found so far.
-            // Read as: "block everything for the user 'guest' that already had a finding."
-            var context = new OutputGuard(OutputGuardOptions.CreateBuilder()
-                .WithPolicy(ctx => ctx.UserId == "guest" && ctx.Findings.Count > 0
-                    ? PolicyDecision.Block("Guests may not receive redacted answers")
-                    : PolicyDecision.Allow())
-                .Build());
+			Console.WriteLine("3. (approved) Guest, clean answer");
+			// API: OutputGuardOptions.Policy, OutputContext.UserId, OutputContext.Findings, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// Sets a policy that blocks the user guest when the answer already has a finding, then
+			// checks a clean answer.
+			// Approved: the answer has no finding, so the policy allows it and it passes.
+			// Read as: "block everything for the user 'guest' that already had a finding."
 
-            Console.WriteLine("4. Guest, clean answer");
-            var result4 = context.Evaluate("Hello.", new OutputContext { UserId = "guest" });
-            Console.WriteLine("   Decision: " + result4.Decision);
-            Console.WriteLine("   Text:     " + result4.SanitizedText);
-            foreach (OutputFinding f in result4.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			var options3 = new OutputGuardOptions
+			{
+				Policy = ctx => ctx.UserId == "guest" && ctx.Findings.Count > 0
+					? PolicyDecision.Block("Guests may not receive redacted answers")
+					: PolicyDecision.Allow()
+			};
+			var guard3 = new OutputGuard(options3);
 
-            Console.WriteLine("5. Guest, answer with a finding");
-            var result5 = context.Evaluate("SSN 123-45-6789", new OutputContext { UserId = "guest" });
-            Console.WriteLine("   Decision: " + result5.Decision);
-            Console.WriteLine("   Text:     " + result5.SanitizedText);
-            foreach (OutputFinding f in result5.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			var result3 = guard3.Evaluate("Hello.", new OutputContext { UserId = "guest" });
+			Console.WriteLine("   Decision: " + result3.Decision);
+			Console.WriteLine("   Text:     " + result3.SanitizedText);
+			foreach (OutputFinding f in result3.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
+			Console.WriteLine();
 
-            Console.WriteLine("6. Policy does not run after a block");
-            var result6 = block.Evaluate("Key AKIAIOSFODNN7EXAMPLE is internal");
-            Console.WriteLine("   Decision: " + result6.Decision);
-            Console.WriteLine("   Text:     " + result6.SanitizedText);
-            foreach (OutputFinding f in result6.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			Console.WriteLine("4. (approved) Audited answer");
+			// API: OutputGuardOptions.AuditLog, DelegateAuditLog, OutputContext.UserId, OutputContext.CorrelationId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// Sets an audit log that collects events in a list, then checks an answer that contains
+			// an SSN.
+			// Approved: the SSN is masked and the answer passes, and the events are written to the
+			// audit log.
 
-            // A slow or failing policy blocks the answer (fails closed).
-            var slow = new OutputGuard(OutputGuardOptions.CreateBuilder()
-                .WithPolicyTimeout(TimeSpan.FromMilliseconds(100))
-                .WithPolicy(ctx => { Thread.Sleep(1000); return PolicyDecision.Allow(); })
-                .Build());
+			var events4 = new List<AuditEvent>();
+			var options4 = new OutputGuardOptions { AuditLog = new DelegateAuditLog(events4.Add) };
+			var guard4 = new OutputGuard(options4);
 
-            Console.WriteLine("7. Policy too slow");
-            var result7 = slow.Evaluate("Hello.");
-            Console.WriteLine("   Decision: " + result7.Decision);
-            Console.WriteLine("   Text:     " + result7.SanitizedText);
-            foreach (OutputFinding f in result7.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			var result4 = guard4.Evaluate("SSN 123-45-6789", new OutputContext { UserId = "ann", CorrelationId = "demo-1" });
+			Console.WriteLine("   Decision: " + result4.Decision);
+			Console.WriteLine("   Text:     " + result4.SanitizedText);
+			foreach (OutputFinding f in result4.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
+			Console.WriteLine();
 
-            var broken = new OutputGuard(OutputGuardOptions.CreateBuilder()
-                .WithPolicy(ctx => throw new InvalidOperationException("boom"))
-                .Build());
+			Console.WriteLine("5. (approved) The audit events never carry the matched text");
+			// API: OutputGuardOptions.AuditLog, DelegateAuditLog, OutputContext.UserId, AuditEvent.Type, AuditEvent.RuleCode, AuditEvent.Decision, AuditEvent.CallerId, AuditEvent.MatchSha256
+			// Collects the audit events of an answer that contains an SSN and prints the start of
+			// the user hash and match hash.
+			// Approved: an event holds the rule code, the decision and hashes only, never the SSN
+			// itself.
 
-            Console.WriteLine("8. Policy throws");
-            var result8 = broken.Evaluate("Hello.");
-            Console.WriteLine("   Decision: " + result8.Decision);
-            Console.WriteLine("   Text:     " + result8.SanitizedText);
-            foreach (OutputFinding f in result8.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			var events5 = new List<AuditEvent>();
+			var options5 = new OutputGuardOptions { AuditLog = new DelegateAuditLog(events5.Add) };
+			var guard5 = new OutputGuard(options5);
 
-            // Audit events never carry the matched text.
-            var events = new List<OutputAuditEvent>();
-            var audited = new OutputGuard(OutputGuardOptions.CreateBuilder()
-                .WithAuditLog(new DelegateOutputAuditLog(events.Add))
-                .Build());
+			guard5.Evaluate("SSN 123-45-6789", new OutputContext { UserId = "ann" });
+			foreach (AuditEvent e in events5)
+				Console.WriteLine("   " + e.Type + " " + e.RuleCode + " " + e.Decision + " user=" + e.CallerId[..8] + " hash=" + e.MatchSha256?[..8]);
+			Console.WriteLine();
 
-            Console.WriteLine("9. Audited answer");
-            var result9 = audited.Evaluate("SSN 123-45-6789", new OutputContext { UserId = "ann", CorrelationId = "demo-1" });
-            Console.WriteLine("   Decision: " + result9.Decision);
-            Console.WriteLine("   Text:     " + result9.SanitizedText);
-            foreach (OutputFinding f in result9.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			Console.WriteLine("6. (approved) Audit log fails");
+			// API: OutputGuardOptions.AuditLog, OutputGuardOptions.AuditErrorHandler, DelegateAuditLog, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// Sets an audit log that throws an error and an error handler that counts the errors,
+			// then checks an SSN.
+			// Approved: a failing audit log never changes the decision, so the answer is still
+			// masked and passes.
 
-            Console.WriteLine("10. The audit events of the previous example");
-            foreach (OutputAuditEvent e in events)
-                Console.WriteLine("   " + e.Kind + " " + e.RuleCode + " " + e.Decision + " user=" + e.UserIdHash?[..8] + " hash=" + e.MatchSha256?[..8]);
-            Console.WriteLine();
+			var errors6 = new List<string>();
+			var options6 = new OutputGuardOptions
+			{
+				AuditLog = new DelegateAuditLog(_ => throw new IOException("disk full")),
+				AuditErrorHandler = ex => errors6.Add(ex.Message)
+			};
+			var guard6 = new OutputGuard(options6);
 
-            // A failing audit log never changes the decision.
-            var errors = new List<string>();
-            var failingAudit = new OutputGuard(OutputGuardOptions.CreateBuilder()
-                .WithAuditLog(new DelegateOutputAuditLog(_ => throw new IOException("disk full")))
-                .OnAuditError(ex => errors.Add(ex.Message))
-                .Build());
+			var result6 = guard6.Evaluate("SSN 123-45-6789");
+			Console.WriteLine("   Decision: " + result6.Decision);
+			Console.WriteLine("   Text:     " + result6.SanitizedText);
+			foreach (OutputFinding f in result6.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
+			Console.WriteLine("   Audit errors reported: " + errors6.Count);
+			Console.WriteLine();
 
-            Console.WriteLine("11. Audit log fails");
-            var result11 = failingAudit.Evaluate("SSN 123-45-6789");
-            Console.WriteLine("   Decision: " + result11.Decision);
-            Console.WriteLine("   Text:     " + result11.SanitizedText);
-            foreach (OutputFinding f in result11.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine("   Audit errors reported: " + errors.Count);
-            Console.WriteLine();
+			Console.WriteLine("7. (approved) Guard from dependency injection, allowed host");
+			// API: AddOutputGuard, OutputGuardOptions.AllowedHosts, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// Adds OutputGuard to a service collection with docs.example.com as the allowed host,
+			// then checks a link to it.
+			// Approved: the host is allowed, so the link stays and there are no findings.
 
-            var services = new ServiceCollection();
-            services.AddOutputGuard(b => b.AllowHosts("docs.example.com"));
-            using ServiceProvider provider = services.BuildServiceProvider();
-            var injected = provider.GetRequiredService<OutputGuard>();
+			var services7 = new ServiceCollection();
+			services7.AddOutputGuard(o => o.AllowedHosts.Add("docs.example.com"));
+			using ServiceProvider provider7 = services7.BuildServiceProvider();
+			var injected7 = provider7.GetRequiredService<OutputGuard>();
 
-            Console.WriteLine("12. Guard from dependency injection");
-            var result12 = injected.Evaluate("See https://docs.example.com/a and https://evil.example.net/b");
-            Console.WriteLine("   Decision: " + result12.Decision);
-            Console.WriteLine("   Text:     " + result12.SanitizedText);
-            foreach (OutputFinding f in result12.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
+			var result7 = injected7.Evaluate("See https://docs.example.com/a");
+			Console.WriteLine("   Decision: " + result7.Decision);
+			Console.WriteLine("   Text:     " + result7.SanitizedText);
+			foreach (OutputFinding f in result7.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
+			Console.WriteLine();
 
-            Console.WriteLine("13. One shared instance");
-            Console.WriteLine("   Same instance: " + ReferenceEquals(injected, provider.GetRequiredService<OutputGuard>()));
-            Console.WriteLine();
+			Console.WriteLine("8. (approved) One shared instance");
+			// API: AddOutputGuard
+			// Adds OutputGuard to a service collection, then asks the provider for it twice.
+			// Approved: both requests return the same instance, so the printed value is True.
 
-            // The async version is for web servers.
-            Console.WriteLine("14. Async version for web servers");
-            var result14 = injected.EvaluateAsync("SSN 123-45-6789").GetAwaiter().GetResult();
-            Console.WriteLine("   Decision: " + result14.Decision);
-            Console.WriteLine("   Text:     " + result14.SanitizedText);
-            foreach (OutputFinding f in result14.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-            Console.WriteLine();
-        }
-    }
+			var services8 = new ServiceCollection();
+			services8.AddOutputGuard();
+			using ServiceProvider provider8 = services8.BuildServiceProvider();
+			var first8 = provider8.GetRequiredService<OutputGuard>();
+
+			Console.WriteLine("   Same instance: " + ReferenceEquals(first8, provider8.GetRequiredService<OutputGuard>()));
+			Console.WriteLine();
+
+			Console.WriteLine("9. (approved) Async version for web servers");
+			// API: EvaluateAsync, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// Checks an answer that contains an SSN with the async method, which is meant for web
+			// servers.
+			// Approved: it gives the same result as Evaluate, so the SSN is masked and the answer
+			// passes.
+
+			var guard9 = new OutputGuard();
+
+			var result9 = guard9.EvaluateAsync("SSN 123-45-6789").GetAwaiter().GetResult();
+			Console.WriteLine("   Decision: " + result9.Decision);
+			Console.WriteLine("   Text:     " + result9.SanitizedText);
+			foreach (OutputFinding f in result9.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
+			Console.WriteLine();
+
+			Console.WriteLine("10. (blocked) Policy blocks");
+			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// Sets a policy that blocks any answer that contains the word internal, then checks a
+			// memo that contains it.
+			// Blocked: the policy blocks the answer, so the whole answer is rejected.
+			// Read as: "if the answer mentions the word 'internal', block it."
+
+			var options10 = new OutputGuardOptions
+			{
+				Policy = ctx => ctx.Text.Contains("internal", StringComparison.OrdinalIgnoreCase)
+					? PolicyDecision.Block("Internal wording")
+					: PolicyDecision.Allow()
+			};
+			var guard10 = new OutputGuard(options10);
+
+			var result10 = guard10.Evaluate("This is an internal memo.");
+			Console.WriteLine("   Decision: " + result10.Decision);
+			Console.WriteLine("   Text:     " + result10.SanitizedText);
+			foreach (OutputFinding f in result10.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
+			Console.WriteLine();
+
+			Console.WriteLine("11. (blocked) Guest, answer with a finding");
+			// API: OutputGuardOptions.Policy, OutputContext.UserId, OutputContext.Findings, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// Sets a policy that blocks the user guest when the answer already has a finding, then
+			// checks an SSN.
+			// Blocked: the SSN is masked first, which is a finding, so the policy then blocks the
+			// whole answer.
+			// Read as: "block everything for the user 'guest' that already had a finding."
+
+			var options11 = new OutputGuardOptions
+			{
+				Policy = ctx => ctx.UserId == "guest" && ctx.Findings.Count > 0
+					? PolicyDecision.Block("Guests may not receive redacted answers")
+					: PolicyDecision.Allow()
+			};
+			var guard11 = new OutputGuard(options11);
+
+			var result11 = guard11.Evaluate("SSN 123-45-6789", new OutputContext { UserId = "guest" });
+			Console.WriteLine("   Decision: " + result11.Decision);
+			Console.WriteLine("   Text:     " + result11.SanitizedText);
+			foreach (OutputFinding f in result11.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
+			Console.WriteLine();
+
+			Console.WriteLine("12. (blocked) Policy does not run after a block");
+			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// Sets a policy that blocks the word internal, then checks an answer with a cloud key
+			// and the word internal.
+			// Blocked: the key is blocked before the policy runs, so the finding is about the
+			// secret, not the policy.
+			// Read as: "if the answer mentions the word 'internal', block it."
+
+			var options12 = new OutputGuardOptions
+			{
+				Policy = ctx => ctx.Text.Contains("internal", StringComparison.OrdinalIgnoreCase)
+					? PolicyDecision.Block("Internal wording")
+					: PolicyDecision.Allow()
+			};
+			var guard12 = new OutputGuard(options12);
+
+			var result12 = guard12.Evaluate("Key AKIAIOSFODNN7EXAMPLE is internal");
+			Console.WriteLine("   Decision: " + result12.Decision);
+			Console.WriteLine("   Text:     " + result12.SanitizedText);
+			foreach (OutputFinding f in result12.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
+			Console.WriteLine();
+
+			Console.WriteLine("13. (blocked) Policy too slow");
+			// API: OutputGuardOptions.Policy, OutputGuardOptions.PolicyTimeout, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// Sets a policy that takes 1 second and a policy time limit of 100 milliseconds, then
+			// checks a short answer.
+			// Blocked: the policy is too slow, so the answer is rejected (fails closed).
+
+			var options13 = new OutputGuardOptions
+			{
+				PolicyTimeout = TimeSpan.FromMilliseconds(100),
+				Policy = ctx => { Thread.Sleep(1000); return PolicyDecision.Allow(); }
+			};
+			var guard13 = new OutputGuard(options13);
+
+			var result13 = guard13.Evaluate("Hello.");
+			Console.WriteLine("   Decision: " + result13.Decision);
+			Console.WriteLine("   Text:     " + result13.SanitizedText);
+			foreach (OutputFinding f in result13.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
+			Console.WriteLine();
+
+			Console.WriteLine("14. (blocked) Policy throws");
+			// API: OutputGuardOptions.Policy, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// Sets a policy that throws an error, then checks a short answer.
+			// Blocked: the policy failed, so the answer is rejected (fails closed).
+
+			var options14 = new OutputGuardOptions
+			{
+				Policy = ctx => throw new InvalidOperationException("boom")
+			};
+			var guard14 = new OutputGuard(options14);
+
+			var result14 = guard14.Evaluate("Hello.");
+			Console.WriteLine("   Decision: " + result14.Decision);
+			Console.WriteLine("   Text:     " + result14.SanitizedText);
+			foreach (OutputFinding f in result14.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
+			Console.WriteLine();
+
+			Console.WriteLine("15. (blocked) Guard from dependency injection, secret");
+			// API: AddOutputGuard, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// Adds OutputGuard to a service collection with the default settings, then checks an
+			// answer that contains a cloud key.
+			// Blocked: Secrets is Block by default, so the whole answer is rejected.
+
+			var services15 = new ServiceCollection();
+			services15.AddOutputGuard();
+			using ServiceProvider provider15 = services15.BuildServiceProvider();
+			var injected15 = provider15.GetRequiredService<OutputGuard>();
+
+			var result15 = injected15.Evaluate("Key AKIAIOSFODNN7EXAMPLE");
+			Console.WriteLine("   Decision: " + result15.Decision);
+			Console.WriteLine("   Text:     " + result15.SanitizedText);
+			foreach (OutputFinding f in result15.Findings)
+				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
+			Console.WriteLine();
+		}
+	}
 }

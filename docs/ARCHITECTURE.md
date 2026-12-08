@@ -6,7 +6,7 @@ DataFenceComponents Copyright (c) 2026 All rights reserved.
 
 - Deterministic and rule-based. No model, database or network code in evaluation.
 - Independent of other DataFence components.
-- Immutable options. One OutputGuard instance is safe for concurrent use.
+- Options are validated and copied when the guard is created, so later changes to the options object have no effect. One
 - Fail closed: a scan timeout, an internal error, a policy timeout or exception, or a malformed JSON response returns `Decision.Blocked`.
 - Regular expressions use non-backtracking matching with a timeout.
 

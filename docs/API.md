@@ -1,113 +1,278 @@
-# OutputGuard API
+# DataFence OutputGuard API
 
-DataFenceComponents Copyright (c) 2026 All rights reserved.
+Copyright (c) 2026 DataFence. All rights reserved.
 
-Namespace `DataFence.OutputGuard`. Dependency injection helpers live in `DataFence.OutputGuard.DependencyInjection`.
+OutputGuard inspects a raw model response (plain text or JSON) after the model answers and before it is shown to a user or parsed into C# objects. It detects known patterns and reduces risk. It is deterministic and rule based, with no network calls during evaluation.
+
+All public types are in the namespace `DataFence.OutputGuard`. The dependency injection helper is in `DataFence.OutputGuard.DependencyInjection`.
+
+## Options are fixed at construction
+
+OutputGuard copies its options when you create it, and validates them at that point. Changing the options object afterwards has no effect on a component that already exists, and no error or warning is raised. This is deliberate: a setting can never change while an async call is running. To apply a change, create a new OutputGuard from the changed options (with dependency injection, change the configuration before the container builds the component). Per-request data is not part of the options and is unaffected.
 
 ## OutputGuard
 
-| Method | Parameters | Return Type | Throws | Description |
-|---|---|---|---|---|
-ArgumentNullException |
-| Evaluate | string output, OutputContext? context = null | OutputEvaluationResult | ArgumentNullException | Evaluates plain text. A custom policy runs on a pool thread so its timeout can be enforced. |
-| EvaluateAsync | string output, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&gt; | ArgumentNullException, OperationCanceledException | Evaluates plain text. The token is checked between stages. |
-| EvaluateJson&lt;T&gt; | string rawJson, OutputContext? context = null | OutputEvaluationResult&lt;T&gt; | ArgumentNullException | Evaluates a JSON response and deserializes it to T with reflection. |
-| EvaluateJson&lt;T&gt; | string rawJson, JsonTypeInfo&lt;T&gt; typeInfo, OutputContext? context = null | OutputEvaluationResult&lt;T&gt; | ArgumentNullException | Same, with source-generated type info (trimming and AOT safe). |
-| EvaluateJsonAsync&lt;T&gt; | string rawJson, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&lt;T&gt;&gt; | ArgumentNullException, OperationCanceledException | Asynchronous version. |
-| EvaluateJsonAsync&lt;T&gt; | string rawJson, JsonTypeInfo&lt;T&gt; typeInfo, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&lt;T&gt;&gt; | ArgumentNullException, OperationCanceledException | Asynchronous version with type info. |
+One instance is safe for concurrent use. A bad response never throws. It returns `Decision.Blocked`.
+
+### Constructors
+
+| Constructor | Parameters | Throws | Description |
+|---|---|---|---|
+| OutputGuard() | none | none | Creates a guard with the default options. |
+| OutputGuard(OutputGuardOptions) | options | ArgumentNullException, ArgumentException | Validates the options and keeps its own copy. Later changes to the options object do not affect the guard. |
+
+### Properties
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| Options | OutputGuardOptions | The options passed in | The settings in use. |
+| Options | OutputGuardOptions | the validated copy | The settings in use. |
 
-## JSON behavior
-
-1. The raw text goes through the bounds stage.
-2. The text is trimmed and at most one code fence (json or none) is removed. The remainder must start with `{` or `[` (OUT013).
-3. The JSON is parsed strictly: no comments, no trailing commas, depth limited by MaxJsonDepth. Duplicate property names are rejected (OUT014).
-4. Every property name and string value is decoded and checked by the text stages. Redactions are written back. Findings carry a JSON Pointer.
-5. Schema rules run (OUT015): required, range, string length, collection size, allowed values, unknown properties.
-6. The optional policy runs on the sanitized JSON.
-7. The sanitized JSON is deserialized. `Value` is null when blocked.
-
-## OutputGuardOptionsBuilder
-
-Create with `OutputGuardOptions.CreateBuilder()`, finish with `Build()` (throws ArgumentException when invalid). `OutputGuardOptions.Default` has every default.
+### Methods
 
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
-| WithMaxLength | int maxChars, int maxBytes | OutputGuardOptionsBuilder | | Size limit (OUT001). |
-| ControlCharacters | StripOrBlock behavior | OutputGuardOptionsBuilder | | Control characters (OUT002). |
-| UnicodeNormalization | NormalizeOrBlock behavior | OutputGuardOptionsBuilder | | Unicode normalization (OUT003). |
-| AddCanaryToken | string token | OutputGuardOptionsBuilder | ArgumentException | A token that must never appear in an answer (OUT004). |
-| WithSystemPrompt | string systemPrompt, int ngramSize = 8, int minLeakSpanWords = 12, int minSystemPromptLength = 200 | OutputGuardOptionsBuilder | ArgumentException | Detects copied system prompt text (OUT005). Only hashes are kept. |
-| AllowHosts | params string[] hosts | OutputGuardOptionsBuilder | ArgumentException | Hosts links may point to. |
-| AllowSubdomains | bool allow = true | OutputGuardOptionsBuilder | | Also allow subdomains of allowed hosts. |
-| AllowRelativeLinks | bool allow = true | OutputGuardOptionsBuilder | | Allow relative links. |
-| AllowMailto | bool allow = false | OutputGuardOptionsBuilder | | Allow mailto links. Allowed by default; the parameter default only applies when you call the method without an argument. |
-| AllowHtml | bool allow = false | OutputGuardOptionsBuilder | | Skip the active-content scan (OUT006) entirely. Use only for trusted output. |
-| ActiveContent | StripOrBlock behavior | OutputGuardOptionsBuilder | | Scripts, frames, event handlers (OUT006). |
-| Links | StripOrBlock behavior | OutputGuardOptionsBuilder | | Links to hosts that are not allowed (OUT007). |
-| UrlPayloadLimits | int maxQueryChars = 256, int minEncodedPayloadChars = 32, StripOrBlockOrOff behavior = Strip | OutputGuardOptionsBuilder | | Long or encoded URL data (OUT008). |
-| Pii | PiiCategory categories, RedactOrBlockOrOff behavior | OutputGuardOptionsBuilder | | Personal data (OUT009). |
-| Secrets | RedactOrBlock behavior | OutputGuardOptionsBuilder | | Keys, tokens, connection strings, private keys (OUT010). |
-| BearerTokens | RedactOrBlockOrOff behavior | OutputGuardOptionsBuilder | | Bearer tokens. |
-| WithMask | Func&lt;string, string&gt; maskFactory | OutputGuardOptionsBuilder | | Custom mask text. |
-| MaskStyle | MaskStyle style | OutputGuardOptionsBuilder | | Mask format. |
-| SsnShowLastFour | bool show = true | OutputGuardOptionsBuilder | | Keep the last four digits of an SSN. |
-| WithPolicy | Func&lt;OutputContext, PolicyDecision&gt; policy | OutputGuardOptionsBuilder | | Your own rule (OUT011). |
-| WithPolicyAsync | Func&lt;OutputContext, CancellationToken, Task&lt;PolicyDecision&gt;&gt; policy | OutputGuardOptionsBuilder | | Asynchronous policy. |
-| WithPolicyTimeout | TimeSpan timeout | OutputGuardOptionsBuilder | | Policy time limit. A timeout blocks (OUT012). |
-| MaxJsonDepth | int depth | OutputGuardOptionsBuilder | | Nesting limit. |
-| RejectUnknownProperties | bool reject = true | OutputGuardOptionsBuilder | | Block properties the target type does not have (OUT015). |
-| StringLengthUnit | StringLengthUnit unit | OutputGuardOptionsBuilder | | UTF-16 code units or text elements for length rules. |
-| WithSchema&lt;T&gt; | Action&lt;JsonSchemaRules&lt;T&gt;&gt; configure | OutputGuardOptionsBuilder | ArgumentNullException | Fluent rules for top-level properties of T. |
-| WithJsonSerializerOptions | JsonSerializerOptions options | OutputGuardOptionsBuilder | ArgumentNullException | Options for deserialization. Cloned and made read-only. |
-| WithAuditLog | IOutputAuditLog log | OutputGuardOptionsBuilder | ArgumentNullException | Audit destination. |
-| OnAuditError | Action&lt;Exception&gt; handler | OutputGuardOptionsBuilder | | Called when the audit log throws. Evaluation continues. |
-| WithRegexTimeout | TimeSpan timeout | OutputGuardOptionsBuilder | | Per-scan time limit. A timeout blocks (OUT016). |
+| Evaluate | string output, OutputContext? context = null | OutputEvaluationResult | ArgumentNullException | Evaluates plain text on the calling thread. |
+| EvaluateAsync | string output, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&gt; | ArgumentNullException, OperationCanceledException | Evaluates plain text. The token is checked between stages. |
+| Evaluate&lt;T&gt; | string rawJson, OutputContext? context = null | OutputEvaluationResult&lt;T&gt; | ArgumentNullException | Evaluates a JSON response and deserializes it to `T` when allowed. `T` must be a class. Same result as `EvaluateJson&lt;T&gt;`. |
+| EvaluateAsync&lt;T&gt; | string rawJson, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&lt;T&gt;&gt; | ArgumentNullException, OperationCanceledException | Asynchronous version of `Evaluate&lt;T&gt;`. `T` must be a class. Same result as `EvaluateJsonAsync&lt;T&gt;`. |
+| EvaluateJson&lt;T&gt; | string rawJson, OutputContext? context = null | OutputEvaluationResult&lt;T&gt; | ArgumentNullException | Evaluates a JSON response and deserializes it with reflection based serialization. |
+| EvaluateJson&lt;T&gt; | string rawJson, JsonTypeInfo&lt;T&gt; typeInfo, OutputContext? context = null | OutputEvaluationResult&lt;T&gt; | ArgumentNullException | Same, with the given type info (trimming and AOT safe). |
+| EvaluateJsonAsync&lt;T&gt; | string rawJson, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&lt;T&gt;&gt; | ArgumentNullException, OperationCanceledException | Asynchronous version of `EvaluateJson&lt;T&gt;`. |
+| EvaluateJsonAsync&lt;T&gt; | string rawJson, JsonTypeInfo&lt;T&gt; typeInfo, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&lt;T&gt;&gt; | ArgumentNullException, OperationCanceledException | Asynchronous version with type info. |
 
-## JsonSchemaRules&lt;T&gt;
-
-| Method | Parameters | Return Type | Description |
-|---|---|---|---|
-| Required | Expression&lt;Func&lt;T, TProp&gt;&gt; property | JsonSchemaRules&lt;T&gt; | Must be present and not null. |
-| Range | property, double min, double max | JsonSchemaRules&lt;T&gt; | Numeric range. |
-| StringLength | property, int min, int max | JsonSchemaRules&lt;T&gt; | String length. |
-| CollectionSize | property, int min, int max | JsonSchemaRules&lt;T&gt; | Item count. |
-| AllowedValues | property, params TProp[] values | JsonSchemaRules&lt;T&gt; | Value must be one of the list. |
-
-The attributes `OutputRange`, `OutputStringLength` and `OutputCollectionSize` give the same checks on properties. They apply to the reflection overloads only.
+The stages run in this order: bounds and normalization, prompt and canary leak, links and active content, personal data and secrets, your optional policy, audit. A block stops the pipeline after the current stage. Timeouts and internal errors fail closed.
 
 ## Results
 
-| Property | Type | Description |
-|---|---|---|
-| Decision | Decision | Pass, Redacted or Blocked. |
-| IsAllowed | bool | True when not Blocked. |
-| SanitizedText | string? | Null when blocked. |
-| Findings | IReadOnlyList&lt;OutputFinding&gt; | One entry per match. |
-| RuleCodes | IReadOnlyList&lt;string&gt; | Distinct codes, in order. |
-| PolicyModified | bool | True when the policy replaced text. |
-| CorrelationId | string | Taken from the context or generated. |
-| Elapsed | TimeSpan | Evaluation time. |
-| Value (generic result) | T? | Null whenever blocked. |
+### OutputEvaluationResult
 
-| OutputFinding property | Type | Description |
-|---|---|---|
-| RuleCode, Stage, Severity, Message, Action | | What was found and what was done. |
-| Offset, Length | int | Position in the normalized text, or -1. |
-| JsonPointer | string? | Location of the string value (JSON only). |
-| MaskedPreview | string? | Partial preview, never the full value. |
-| MatchSha256 | string? | SHA-256 of the match. |
+| Property | Type | Default | Description |
+|---|---|---|---|
+| Decision | Decision | none | Pass, Redacted or Blocked. The most severe finding wins. |
+| IsAllowed | bool | none | True when the decision is not Blocked. |
+| SanitizedText | string? | none | The cleaned text. Null when the response is blocked. |
+| Findings | IReadOnlyList&lt;OutputFinding&gt; | none | Every rule match. |
+| RuleCodes | IReadOnlyList&lt;string&gt; | none | The distinct rule codes, in order. |
+| PolicyModified | bool | false | True when your policy replaced text. |
+| CorrelationId | string | generated | Identifies the call. Taken from the context when set. |
+| Elapsed | TimeSpan | none | Time spent evaluating. |
+
+### OutputEvaluationResult&lt;T&gt;
+
+Inherits everything from `OutputEvaluationResult`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| Value | T? | null | The deserialized value. Null whenever the response is blocked. |
+
+### OutputFinding
+
+A finding never carries the matched value, only offsets, a masked preview and a SHA-256 hash.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| RuleCode | string | none | The rule code, for example OUT007. |
+| Stage | OutputStage | none | The pipeline stage that produced the finding. |
+| Severity | Severity | none | Info, Warning or Block. |
+| Message | string | none | A generic message. It never contains matched content. |
+| Action | FindingAction | none | None, Stripped, Redacted or Blocked. |
+| Offset | int | -1 | The offset in the normalized text, or -1 when it does not apply. |
+| Length | int | 0 | The length of the match. |
+| JsonPointer | string? | null | The JSON Pointer of the string value. Set only for JSON input. |
+| MaskedPreview | string? | null | A partial preview such as ****-1234. Never the full value. |
+| MatchSha256 | string? | null | The hex SHA-256 of the matched value. |
+
+### OutputContext
+
+Caller details for one evaluation.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| CorrelationId | string? | null | Ties the evaluation to your own request id. |
+| UserId | string? | null | Used for audit only. It is hashed in audit events. |
+| SessionId | string? | null | Your session id. |
+| Properties | IReadOnlyDictionary&lt;string, string&gt;? | null | Extra values for your policy. |
+| Text | string | empty | The sanitized text. Read-only, filled before your policy runs. |
+| Findings | IReadOnlyList&lt;OutputFinding&gt; | empty | The findings so far. Read-only, filled before your policy runs. |
+| IsJson | bool | false | True for JSON input. Read-only, filled before your policy runs. |
+
+### PolicyDecision
+
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| Allow | none | PolicyDecision | none | Lets the text through. |
+| Block | string reason | PolicyDecision | none | Blocks the response (OUT011). |
+| Redact | string replacementText, string reason | PolicyDecision | ArgumentNullException | Replaces the text. The replacement is not re-scanned by the earlier stages. |
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| IsBlocked | bool | none | True for a block. |
+| ReplacementText | string? | null | The replacement text, when set. |
+| Reason | string? | null | The reason given. |
+
+## OutputGuardOptions
+
+Set the properties, then pass the object to the `OutputGuard` constructor.
+
+### Bounds and normalization
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| MaxChars | int | 100000 | Longest accepted response in characters. |
+| MaxBytes | int | 400000 | Longest accepted response in UTF-8 bytes. |
+| ControlCharacters | StripOrBlock | Strip | What to do with disallowed control characters. |
+| UnicodeNormalization | NormalizeOrBlock | Normalize | What to do with text that is not normalized. |
+
+### Canary and system prompt leak
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| CanaryTokens | List&lt;string&gt; | empty | Marker strings planted in your prompt. A response containing one is blocked. |
+| SystemPrompt | string? | null | The confidential system prompt. Only n-gram hashes are kept. A prompt shorter than MinSystemPromptLength turns the check off. |
+| NgramSize | int | 8 | Words per n-gram. |
+| MinLeakSpanWords | int | 12 | Shortest copied span that counts as a leak. |
+| MinSystemPromptLength | int | 200 | Shortest system prompt that is checked. |
+
+### Links and active content
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| AllowedHosts | List&lt;string&gt; | empty | Hosts that links may point to. |
+| AllowSubdomains | bool | false | Also allow subdomains of the allowed hosts. |
+| AllowRelativeLinks | bool | true | Allow relative links. |
+| AllowMailto | bool | true | Allow mailto links. |
+| AllowHtml | bool | false | Allow HTML. |
+| ActiveContent | StripOrBlock | Strip | What to do with scripts and similar active content. |
+| Links | StripOrBlock | Strip | What to do with links to hosts that are not allowed. |
+| MaxQueryChars | int | 256 | Longest accepted URL query string. |
+| MinEncodedPayloadChars | int | 32 | Shortest encoded payload in a URL that counts as suspicious. |
+| UrlPayload | StripOrBlockOrOff | Strip | What to do with suspicious URL payloads. |
+
+### Personal data and secrets
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| Ssn | RedactOrBlockOrOff | Redact | Social security numbers. |
+| CreditCard | RedactOrBlockOrOff | Redact | Credit card numbers. |
+| Email | RedactOrBlockOrOff | Off | Email addresses. |
+| Phone | RedactOrBlockOrOff | Off | Phone numbers. |
+| DateOfBirth | RedactOrBlockOrOff | Off | Dates of birth. |
+| Secrets | RedactOrBlock | Block | Known secret formats such as cloud keys, tokens, connection strings and private keys. |
+| BearerTokens | RedactOrBlockOrOff | Redact | Bearer tokens. |
+| MaskFactory | Func&lt;string, string&gt;? | null | Supplies a custom mask. The argument is the category tag, for example SSN. |
+| MaskStyle | MaskStyle | Labeled | How redacted values look. |
+| SsnShowLastFour | bool | false | Keep the last four digits of a masked SSN. |
+
+### Your policy
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| Policy | Func&lt;OutputContext, PolicyDecision&gt;? | null | Your own rule. Ignored when PolicyAsync is set. |
+| PolicyAsync | Func&lt;OutputContext, CancellationToken, Task&lt;PolicyDecision&gt;&gt;? | null | Your own asynchronous rule. Takes priority over Policy. |
+| PolicyTimeout | TimeSpan | 2 seconds | A policy that is too slow, throws or returns null blocks the response (OUT012). |
+
+### JSON
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| MaxJsonDepth | int | 32 | Deepest accepted nesting. |
+| RejectUnknownProperties | bool | false | Block JSON properties that `T` does not have. |
+| StringLengthUnit | StringLengthUnit | Utf16CodeUnits | The unit for string length checks. |
+| JsonSerializerOptions | JsonSerializerOptions | web defaults | Used for deserialization. The guard clones them and makes the clone read-only. |
+
+### Audit and timeouts
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| AuditLog | IAuditLog | NullAuditLog.Instance | Where audit events go. |
+| AuditErrorHandler | Action&lt;Exception&gt;? | null | Called when the audit log throws. The response is still evaluated. |
+| RegexTimeout | TimeSpan | 250 milliseconds | A scan that exceeds it blocks the response (OUT016). |
+
+### Methods
+
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| AddSchema&lt;T&gt; | Action&lt;JsonSchemaRules&lt;T&gt;&gt; configure | void | ArgumentNullException | Sets schema rules for the top-level properties of `T` in code. The attributes below do the same on the class itself. |
+
+## JSON schema attributes
+
+Put these on the properties of the class you pass to `Evaluate<T>`. A violation blocks the response (OUT015) and the finding carries the JSON pointer.
+
+| Attribute | Parameters | Applies to | Description |
+|---|---|---|---|
+| OutputRequired | none | property or field | The property must be present and not null. |
+| OutputRange | double min, double max | property or field | The number must be within the range. |
+| OutputStringLength | int min, int max | property or field | The string length must be within the range. |
+| OutputCollectionSize | int min, int max | property or field | The number of items must be within the range. |
+| OutputAllowedValues | params object?[] values | property or field | The value must be one of the listed values. |
 
 ## Audit
 
-Implement `IOutputAuditLog` (`Write`, `WriteAsync`) or use `DelegateOutputAuditLog`. Events carry a hashed user id, rule code, stage, offsets, JSON Pointer, match hash, input length and input hash. Never the text.
+| Type | Member | Description |
+|---|---|---|
+| IAuditLog | Write(AuditEvent) | Your audit destination. A thrown exception never changes a decision. |
+| IAuditLog | WriteAsync(AuditEvent, CancellationToken) | Asynchronous path. The default calls Write. |
+| NullAuditLog | Instance | Discards every event. This is the default. |
+| DelegateAuditLog | DelegateAuditLog(Action&lt;AuditEvent&gt; write, Func&lt;AuditEvent, CancellationToken, ValueTask&gt;? writeAsync = null) | Passes every event to a delegate. |
+
+### AuditEvent
+
+An audit event never carries the raw text or the matched value.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| Type | AuditEventType | Unknown | Decision or Finding. |
+| CallerId | string | empty | The hashed user id, or anonymous. |
+| CorrelationId | string | empty | The same value for every event from one call. |
+| TimestampUtc | DateTimeOffset | none | When the event happened. |
+| Duration | TimeSpan | none | Time spent so far in the call. |
+| Message | string? | null | Optional plain text. |
+| Decision | Decision | none | The decision of the call. |
+| Stage | OutputStage? | null | The stage of a finding. |
+| RuleCode | string? | null | The rule code of a finding. |
+| Offset | int | none | The offset of a finding, or -1. |
+| Length | int | none | The length of a finding. |
+| JsonPointer | string? | null | The JSON pointer of a finding. |
+| MatchSha256 | string? | null | The hex SHA-256 of the matched value. |
+| InputLength | int | none | The length of the response. |
+| InputSha256 | string | empty | The hex SHA-256 of the response. |
 
 ## Dependency injection
 
-| Method | Parameters | Return Type | Description |
-|---|---|---|---|
-| AddOutputGuard | this IServiceCollection services | IServiceCollection | Registers one OutputGuard and OutputGuardOptions as singletons. A registered IOutputAuditLog is used. |
-| AddOutputGuard | this IServiceCollection services, Action&lt;OutputGuardOptionsBuilder&gt;? configure | IServiceCollection | Same, and runs configure once when the options are first requested. |
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| AddOutputGuard | this IServiceCollection services | IServiceCollection | ArgumentNullException | Registers one shared OutputGuard with the default options. A registered OutputGuardOptions or IAuditLog is used. |
+| AddOutputGuard | this IServiceCollection services, Action&lt;OutputGuardOptions&gt;? configure | IServiceCollection | ArgumentNullException | Same, and runs the configure action once, the first time the options are requested. |
+
+## Enums
+
+| Enum | Values |
+|---|---|
+| Decision | Pass, Redacted, Blocked |
+| Severity | Info, Warning, Block |
+| OutputStage | Bounds, PromptLeak, Exfiltration, PiiSecrets, Policy, Json, License |
+| FindingAction | None, Stripped, Redacted, Blocked |
+| StripOrBlock | Strip, Block |
+| NormalizeOrBlock | Normalize, Block |
+| StripOrBlockOrOff | Strip, Block, Off |
+| RedactOrBlock | Redact, Block |
+| RedactOrBlockOrOff | Redact, Block, Off |
+| StringLengthUnit | Utf16CodeUnits, TextElements |
+| MaskStyle | Labeled, Formatted |
+| AuditEventType | Unknown, Decision, Finding |
+
+## Rule codes
+
+See the rule code table in the README. Rule codes are never reused or renumbered once released.
+
+## Product information
+
+| Member | Type | Description |
+|---|---|---|
+| DataFenceInfo.Product | string | The product name. |
+| DataFenceInfo.Version | string | The product version. |
+| DataFenceInfo.Company | string | The company that publishes the product. |
+| DataFenceInfo.Copyright | string | The copyright statement. |
+| DataFenceInfo.Runtime | string | The .NET runtime the application runs on. |
+| DataFenceInfo.Description | string | One line that identifies the build. |
+| DataFenceInfo.Report() | string | A text report for support. |
