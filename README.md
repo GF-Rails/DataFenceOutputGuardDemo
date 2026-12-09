@@ -95,4 +95,24 @@ Findings and audit events never carry the matched text. They carry the rule code
 
 See [docs/API.md](docs/API.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Release version: 1.0.5
+## Users and the tamper-evident audit log
+
+OutputGuard does not store or register users. Pass the signed-in user in the `OutputContext`. If you already have a ClaimsPrincipal (for example `HttpContext.User` in ASP.NET Core), use `OutputContext.FromPrincipal`:
+
+```csharp
+var context = OutputContext.FromPrincipal(HttpContext.User, correlationId);
+var result = guard.Evaluate(text, context);
+```
+
+The user id comes from the name identifier claim (or the name). An anonymous principal gives no user id, and the caller is written as `anonymous`. Audit events carry a lowercase hexadecimal hash of the user id by default, never the id itself. Set `AuditCallerIdKey` on `OutputGuardOptions` to use a keyed hash (HMAC-SHA256) that cannot be matched without the key, or set `AuditCallerIdMode` to `Raw` to write the id as it is. Every event carries the component name `OutputGuard`.
+
+`TamperEvidentFileAuditLog` is an optional `IAuditLog` that writes every event to a file as a hash chain, optionally encrypted with a 32-byte key that you supply:
+
+```csharp
+var options = new OutputGuardOptions { AuditLog = new TamperEvidentFileAuditLog("audit.log") };
+bool intact = TamperEvidentFileAuditLog.Verify("audit.log");
+```
+
+`Verify` returns `true` when the whole chain is intact and `false` when a line was edited or deleted, the file is missing or damaged, or the key is wrong. It is tamper-evident, not immutable or tamper-proof, and it reduces risk. Events never carry the response text or matched values.
+
+Release version: 1.0.6

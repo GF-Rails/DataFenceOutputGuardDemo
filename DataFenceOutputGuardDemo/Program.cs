@@ -20,9 +20,11 @@ namespace Demo
                 Console.WriteLine("3. Links, active content and data leaving through URLs");
                 Console.WriteLine("4. Personal data and secrets");
                 Console.WriteLine("5. JSON answers (strict parsing, schema rules, typed objects)");
-                Console.WriteLine("6. Your own policy, audit log and dependency injection");
-                Console.WriteLine("7. About OutputGuard");
-                Console.WriteLine("8. Exit");
+                Console.WriteLine("6. Users (the signed-in user becomes the context)");
+                Console.WriteLine("7. Audit (every decision sent to your audit log)");
+                Console.WriteLine("8. Your own policy and dependency injection");
+                Console.WriteLine("9. About OutputGuard");
+                Console.WriteLine("10. Exit");
                 Console.Write("Select an option: ");
                 string? choice = Console.ReadLine()?.Trim('\uFEFF', ' ', '\t');
                 Console.WriteLine();
@@ -34,9 +36,11 @@ namespace Demo
                     case "3": Demo.Tests.LinksDemo.StartDemo(); break;
                     case "4": Demo.Tests.PiiAndSecretsDemo.StartDemo(); break;
                     case "5": Demo.Tests.JsonDemo.StartDemo(); break;
-                    case "6": Demo.Tests.PolicyAuditAndDiDemo.StartDemo(); break;
-                    case "7": About(); break;
-                    case "8": return;
+                    case "6": Demo.Tests.UsersDemo.StartDemo(); break;
+                    case "7": Demo.Tests.AuditDemo.StartDemo(); break;
+                    case "8": Demo.Tests.PolicyAuditAndDiDemo.StartDemo(); break;
+                    case "9": About(); break;
+                    case "10": return;
                     default: Console.WriteLine("Invalid selection.\n"); break;
                 }
             }

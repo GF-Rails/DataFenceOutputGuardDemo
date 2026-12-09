@@ -34,3 +34,7 @@ Findings carry the rule code, stage, severity, offsets, JSON Pointer, a masked p
 ## Threading
 
 Evaluation holds no shared mutable state. A custom policy runs on a pool thread so its timeout can be enforced.
+
+## Users and audit sink
+
+OutputGuard holds no user store. The user comes from the application through `OutputContext.UserId`, or from a ClaimsPrincipal through `OutputContext.FromPrincipal`. Audit events carry a hash of the user id. The optional `TamperEvidentFileAuditLog` is an `IAuditLog` that chains each event to the previous one with SHA-256, optionally encrypting each line. It detects edited or deleted lines. It is tamper-evident, not immutable or tamper-proof.

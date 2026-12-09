@@ -6,10 +6,10 @@ namespace Demo.Tests
 {
 	public static class PolicyAuditAndDiDemo
 	{
-		// This demo shows how to add your own policy, an audit log and dependency injection to
-		// OutputGuard. A policy runs last on the cleaned text and can allow, replace or block an
-		// answer. Audit events carry no matched text. Approved examples pass or change the answer,
-		// blocked examples reject the whole answer and give a reason.
+		// This demo shows how to add your own policy and dependency injection to OutputGuard. A
+		// policy runs last on the cleaned text and can allow, replace or block an answer. Approved
+		// examples pass or change the answer, blocked examples reject the whole answer and give a
+		// reason.
 		public static void StartDemo()
 		{
 			Console.WriteLine("1. (approved) Policy allows");
@@ -79,64 +79,7 @@ namespace Demo.Tests
 				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
 			Console.WriteLine();
 
-			Console.WriteLine("4. (approved) Audited answer");
-			// API: OutputGuardOptions.AuditLog, DelegateAuditLog, OutputContext.UserId, OutputContext.CorrelationId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
-			// Sets an audit log that collects events in a list, then checks an answer that contains
-			// an SSN.
-			// Approved: the SSN is masked and the answer passes, and the events are written to the
-			// audit log.
-
-			var events4 = new List<AuditEvent>();
-			var options4 = new OutputGuardOptions { AuditLog = new DelegateAuditLog(events4.Add) };
-			var guard4 = new OutputGuard(options4);
-
-			var result4 = guard4.Evaluate("SSN 123-45-6789", new OutputContext { UserId = "ann", CorrelationId = "demo-1" });
-			Console.WriteLine("   Decision: " + result4.Decision);
-			Console.WriteLine("   Text:     " + result4.SanitizedText);
-			foreach (OutputFinding f in result4.Findings)
-				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-			Console.WriteLine();
-
-			Console.WriteLine("5. (approved) The audit events never carry the matched text");
-			// API: OutputGuardOptions.AuditLog, DelegateAuditLog, OutputContext.UserId, AuditEvent.Type, AuditEvent.RuleCode, AuditEvent.Decision, AuditEvent.CallerId, AuditEvent.MatchSha256
-			// Collects the audit events of an answer that contains an SSN and prints the start of
-			// the user hash and match hash.
-			// Approved: an event holds the rule code, the decision and hashes only, never the SSN
-			// itself.
-
-			var events5 = new List<AuditEvent>();
-			var options5 = new OutputGuardOptions { AuditLog = new DelegateAuditLog(events5.Add) };
-			var guard5 = new OutputGuard(options5);
-
-			guard5.Evaluate("SSN 123-45-6789", new OutputContext { UserId = "ann" });
-			foreach (AuditEvent e in events5)
-				Console.WriteLine("   " + e.Type + " " + e.RuleCode + " " + e.Decision + " user=" + e.CallerId[..8] + " hash=" + e.MatchSha256?[..8]);
-			Console.WriteLine();
-
-			Console.WriteLine("6. (approved) Audit log fails");
-			// API: OutputGuardOptions.AuditLog, OutputGuardOptions.AuditErrorHandler, DelegateAuditLog, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
-			// Sets an audit log that throws an error and an error handler that counts the errors,
-			// then checks an SSN.
-			// Approved: a failing audit log never changes the decision, so the answer is still
-			// masked and passes.
-
-			var errors6 = new List<string>();
-			var options6 = new OutputGuardOptions
-			{
-				AuditLog = new DelegateAuditLog(_ => throw new IOException("disk full")),
-				AuditErrorHandler = ex => errors6.Add(ex.Message)
-			};
-			var guard6 = new OutputGuard(options6);
-
-			var result6 = guard6.Evaluate("SSN 123-45-6789");
-			Console.WriteLine("   Decision: " + result6.Decision);
-			Console.WriteLine("   Text:     " + result6.SanitizedText);
-			foreach (OutputFinding f in result6.Findings)
-				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-			Console.WriteLine("   Audit errors reported: " + errors6.Count);
-			Console.WriteLine();
-
-			Console.WriteLine("7. (approved) Guard from dependency injection, allowed host");
+			Console.WriteLine("4. (approved) Guard from dependency injection, allowed host");
 			// API: AddOutputGuard, OutputGuardOptions.AllowedHosts, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Adds OutputGuard to a service collection with docs.example.com as the allowed host,
 			// then checks a link to it.
@@ -154,7 +97,7 @@ namespace Demo.Tests
 				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
 			Console.WriteLine();
 
-			Console.WriteLine("8. (approved) One shared instance");
+			Console.WriteLine("5. (approved) One shared instance");
 			// API: AddOutputGuard
 			// Adds OutputGuard to a service collection, then asks the provider for it twice.
 			// Approved: both requests return the same instance, so the printed value is True.
@@ -167,7 +110,7 @@ namespace Demo.Tests
 			Console.WriteLine("   Same instance: " + ReferenceEquals(first8, provider8.GetRequiredService<OutputGuard>()));
 			Console.WriteLine();
 
-			Console.WriteLine("9. (approved) Async version for web servers");
+			Console.WriteLine("6. (approved) Async version for web servers");
 			// API: EvaluateAsync, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Checks an answer that contains an SSN with the async method, which is meant for web
 			// servers.
@@ -183,7 +126,7 @@ namespace Demo.Tests
 				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
 			Console.WriteLine();
 
-			Console.WriteLine("10. (blocked) Policy blocks");
+			Console.WriteLine("7. (blocked) Policy blocks");
 			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that blocks any answer that contains the word internal, then checks a
 			// memo that contains it.
@@ -205,7 +148,7 @@ namespace Demo.Tests
 				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
 			Console.WriteLine();
 
-			Console.WriteLine("11. (blocked) Guest, answer with a finding");
+			Console.WriteLine("8. (blocked) Guest, answer with a finding");
 			// API: OutputGuardOptions.Policy, OutputContext.UserId, OutputContext.Findings, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that blocks the user guest when the answer already has a finding, then
 			// checks an SSN.
@@ -228,7 +171,7 @@ namespace Demo.Tests
 				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
 			Console.WriteLine();
 
-			Console.WriteLine("12. (blocked) Policy does not run after a block");
+			Console.WriteLine("9. (blocked) Policy does not run after a block");
 			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that blocks the word internal, then checks an answer with a cloud key
 			// and the word internal.
@@ -251,7 +194,7 @@ namespace Demo.Tests
 				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
 			Console.WriteLine();
 
-			Console.WriteLine("13. (blocked) Policy too slow");
+			Console.WriteLine("10. (blocked) Policy too slow");
 			// API: OutputGuardOptions.Policy, OutputGuardOptions.PolicyTimeout, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that takes 1 second and a policy time limit of 100 milliseconds, then
 			// checks a short answer.
@@ -271,7 +214,7 @@ namespace Demo.Tests
 				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
 			Console.WriteLine();
 
-			Console.WriteLine("14. (blocked) Policy throws");
+			Console.WriteLine("11. (blocked) Policy throws");
 			// API: OutputGuardOptions.Policy, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that throws an error, then checks a short answer.
 			// Blocked: the policy failed, so the answer is rejected (fails closed).
@@ -289,7 +232,7 @@ namespace Demo.Tests
 				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
 			Console.WriteLine();
 
-			Console.WriteLine("15. (blocked) Guard from dependency injection, secret");
+			Console.WriteLine("12. (blocked) Guard from dependency injection, secret");
 			// API: AddOutputGuard, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Adds OutputGuard to a service collection with the default settings, then checks an
 			// answer that contains a cloud key.

@@ -186,6 +186,8 @@ Set the properties, then pass the object to the `OutputGuard` constructor.
 |---|---|---|---|
 | AuditLog | IAuditLog | NullAuditLog.Instance | Where audit events go. |
 | AuditErrorHandler | Action&lt;Exception&gt;? | null | Called when the audit log throws. The response is still evaluated. |
+| AuditCallerIdMode | AuditCallerIdMode | Hashed | How the caller id is written to audit events: Hashed (lowercase hexadecimal SHA-256, or HMAC-SHA256 with the key) or Raw. |
+| AuditCallerIdKey | string? | null | The optional key for hashed caller ids. Without it a plain SHA-256 hash is used. |
 | RegexTimeout | TimeSpan | 250 milliseconds | A scan that exceeds it blocks the response (OUT016). |
 
 ### Methods
@@ -222,7 +224,8 @@ An audit event never carries the raw text or the matched value.
 | Property | Type | Default | Description |
 |---|---|---|---|
 | Type | AuditEventType | Unknown | Decision or Finding. |
-| CallerId | string | empty | The hashed user id, or anonymous. |
+| Component | string | empty | The component name, `OutputGuard`. |
+| CallerId | string | empty | The user id as a lowercase hexadecimal hash by default (`AuditCallerIdMode.Hashed`, keyed with `AuditCallerIdKey` when set), the plain id in `Raw` mode, or `anonymous`. |
 | CorrelationId | string | empty | The same value for every event from one call. |
 | TimestampUtc | DateTimeOffset | none | When the event happened. |
 | Duration | TimeSpan | none | Time spent so far in the call. |
@@ -236,6 +239,24 @@ An audit event never carries the raw text or the matched value.
 | MatchSha256 | string? | null | The hex SHA-256 of the matched value. |
 | InputLength | int | none | The length of the response. |
 | InputSha256 | string | empty | The hex SHA-256 of the response. |
+
+### OutputContext.FromPrincipal
+
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| `FromPrincipal` (static) | `ClaimsPrincipal user`, `string? correlationId` | `OutputContext` | none | Builds a context from a signed-in user. `UserId` comes from the name identifier claim (or the name) and is null for an anonymous or null principal. The correlation id is kept. |
+
+### TamperEvidentFileAuditLog
+
+An optional `IAuditLog` that writes events to a file as a hash chain, so that an edited or deleted line can be detected. It is tamper-evident, not immutable or tamper-proof, and it reduces risk. Each line holds a sequence number, the previous hash and its own SHA-256 hash. An optional 32-byte key encrypts every line with AES-GCM.
+
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| `TamperEvidentFileAuditLog` (constructor) | `string filePath`, `byte[]? encryptionKey` | none | `ArgumentException` when the path is blank or the key is not 32 bytes; `InvalidOperationException` when an existing file cannot be read | Opens the file and continues the existing chain. |
+| `Write` | `AuditEvent auditEvent` | `void` | `ArgumentNullException` | Appends one event to the chain. |
+| `Verify` (static) | `string filePath`, `byte[]? encryptionKey` | `bool` | none | Returns `true` when the whole chain is intact. Returns `false` when the file is missing, damaged or edited, or the key is wrong. |
+
+Events never carry the response text or matched values, so neither does the file.
 
 ## Dependency injection
 
