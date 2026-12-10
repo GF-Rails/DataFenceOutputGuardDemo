@@ -1,225 +1,273 @@
-﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
+// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.OutputGuard;
+
 namespace Demo.Tests
 {
-    public class ConsoleAuditLog : IAuditLog
-    {
-        public void Write(AuditEvent e)
-        {
-            string caller = e.CallerId.Length > 8 ? e.CallerId[..8] + ".." : e.CallerId;
-            Console.WriteLine("   [audit] " + e.Type + " rule=" + (e.RuleCode ?? "-") + " decision=" + e.Decision
-                + " caller=" + caller + " correlation=" + e.CorrelationId);
-        }
-    }
-
     public static class AuditDemo
     {
-        // This demo shows how OutputGuard sends one event per finding and one for the decision to
-        // your audit log. Events carry rule codes, hashes and ids, never the text of the answer.
-        // A failing audit log never changes the decision, so a blocked answer stays blocked.
+        // This demo shows the audit log. You give AuditLog a file name, OutputGuard writes its
+        // events to it, and you read them back with the AuditLog methods Read, Find, Get, First,
+        // Last and Count. A log created as tamper-evident can also be checked with Verify.
         public static void StartDemo()
         {
-            Console.WriteLine("1. (approved) A clean answer is logged with its decision");
-            // API: OutputGuardOptions.AuditLog, IAuditLog, Evaluate, OutputEvaluationResult.Decision, AuditEvent.Type, AuditEvent.Decision
-            // Checks a clean answer on a guard that has an audit log.
-            // It passes, and the audit log receives the decision event.
+            Console.WriteLine("1. (approved) Automatically writes to the audit file");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.RuleIds, AuditEntry.Message, Evaluate
+            // Checks an answer with an SSN on a guard with an audit log, then reads the log.
+            // It is masked, and the log has one entry for the finding and one for the decision.
 
-            var options1 = new OutputGuardOptions { AuditLog = new ConsoleAuditLog() };
+            var log1 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options1 = new OutputGuardOptions();
+            options1.AuditLog = log1;
+
             var guard1 = new OutputGuard(options1);
-
-            var result1 = guard1.Evaluate("Your order shipped yesterday.");
-            Console.WriteLine("   Decision: " + result1.Decision);
+            var result1 = guard1.Evaluate("SSN 123-45-6789");
+            Console.WriteLine($"   Decision: {result1.Decision}");
+            Console.WriteLine($"   Text:     {result1.SanitizedText}");
+            foreach (var entry in log1.Read())
+                Console.WriteLine($"   {entry.Number} {entry.Type} {string.Join(", ", entry.RuleIds)} {entry.Message}");
             Console.WriteLine();
 
-            Console.WriteLine("2. (approved) An answer with an SSN is masked. The event names the rule, not the value");
-            // API: OutputGuardOptions.AuditLog, IAuditLog, Evaluate, OutputEvaluationResult.Decision, AuditEvent.RuleCode, AuditEvent.MatchSha256
-            // Checks an answer that contains a social security number.
-            // It passes with the number masked, and the events hold the rule, position and hashes.
+            Console.WriteLine("2. (approved) The log records which user made the request");
+            // API: OutputGuardOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, OutputGuardOptions.AuditLog, OutputContext.UserId, AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.CallerId, Evaluate
+            // Checks a clean answer for alice with the caller written as it is, then reads the log.
+            // It is approved, and every entry names alice as the caller.
 
-            var events2 = new List<AuditEvent>();
-            var options2 = new OutputGuardOptions { AuditLog = new DelegateAuditLog(events2.Add) };
+            var log2 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options2 = new OutputGuardOptions();
+            options2.AuditCallerIdMode = AuditCallerIdMode.Raw;
+            options2.AuditLog = log2;
+
             var guard2 = new OutputGuard(options2);
-
-            var result2 = guard2.Evaluate("SSN 123-45-6789");
-            Console.WriteLine("   Decision: " + result2.Decision);
-            foreach (AuditEvent e in events2)
-                Console.WriteLine("   [audit] " + e.Type + " rule=" + (e.RuleCode ?? "-") + " hash=" + (e.MatchSha256 is null ? "-" : e.MatchSha256[..8] + ".."));
+            var context2 = new OutputContext();
+            context2.UserId = "alice";
+            var result2 = guard2.Evaluate("Your order shipped yesterday.", context2);
+            Console.WriteLine($"   Decision: {result2.Decision}");
+            Console.WriteLine($"   Text:     {result2.SanitizedText}");
+            foreach (var entry in log2.Read())
+                Console.WriteLine($"   {entry.Number} {entry.Type} caller={entry.CallerId}");
             Console.WriteLine();
 
-            Console.WriteLine("3. (approved) The signed-in user is written as the caller id");
-            // API: OutputContext.FromPrincipal, OutputGuardOptions.AuditLog, IAuditLog, Evaluate, OutputEvaluationResult.Decision, AuditEvent.CallerId
-            // Converts the signed-in user to a context and checks a clean answer.
-            // It passes, and the events carry a caller id made from the user.
+            Console.WriteLine("3. (approved) Write adds your own note to the log");
+            // API: AuditLog, AuditLogMode.Create, AuditLog.Write, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
+            // Writes a note of your own to the log, then reads the log.
+            // The note is an entry in the log, next to the entries OutputGuard writes.
 
-            var options3 = new OutputGuardOptions { AuditLog = new ConsoleAuditLog() };
-            var guard3 = new OutputGuard(options3);
+            var log3 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
 
-            var context3 = OutputContext.FromPrincipal(DemoOnly.GetUser("alice"));
-            var result3 = guard3.Evaluate("Your order shipped yesterday.", context3);
-            Console.WriteLine("   Decision: " + result3.Decision);
+            log3.Write("Nightly import finished.");
+            foreach (var entry in log3.Read())
+                Console.WriteLine($"   {entry.Number} {entry.Type} {entry.Message}");
             Console.WriteLine();
 
-            Console.WriteLine("4. (approved) No user is given, so the caller is recorded as anonymous");
-            // API: OutputGuardOptions.AuditLog, IAuditLog, Evaluate, OutputEvaluationResult.Decision, AuditEvent.CallerId
-            // Checks a clean answer without any user.
-            // It passes, and the events carry the caller id anonymous.
+            Console.WriteLine("4. (approved) Read with an event type returns only that type");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEventType.Finding, AuditEntry.Number, AuditEntry.Type, AuditEntry.RuleIds, Evaluate
+            // Checks an answer with an SSN, then reads only the finding entries.
+            // Only one entry is shown, because the decision entry has a different type.
 
-            var options4 = new OutputGuardOptions { AuditLog = new ConsoleAuditLog() };
+            var log4 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options4 = new OutputGuardOptions();
+            options4.AuditLog = log4;
+
             var guard4 = new OutputGuard(options4);
-
-            var result4 = guard4.Evaluate("Your order shipped yesterday.");
-            Console.WriteLine("   Decision: " + result4.Decision);
+            var result4 = guard4.Evaluate("SSN 123-45-6789");
+            Console.WriteLine($"   Decision: {result4.Decision}");
+            Console.WriteLine($"   Text:     {result4.SanitizedText}");
+            foreach (var entry in log4.Read(AuditEventType.Finding))
+                Console.WriteLine($"   {entry.Number} {entry.Type} {string.Join(", ", entry.RuleIds)}");
             Console.WriteLine();
 
-            Console.WriteLine("5. (approved) Every event of one call carries the same correlation id");
-            // API: OutputGuardOptions.AuditLog, IAuditLog, Evaluate, OutputEvaluationResult.Decision, AuditEvent.CorrelationId
-            // Checks an answer with an SSN and gives no correlation id.
-            // It passes, and the finding event and the decision event show the same generated id.
+            Console.WriteLine("5. (approved) Find returns the entries that mention a text");
+            // API: OutputGuardOptions.AuditLog, OutputContext.CorrelationId, AuditLog, AuditLogMode.Create, AuditLog.Find, AuditEntry.Number, AuditEntry.Type, AuditEntry.CorrelationId, Evaluate
+            // Checks two answers with different correlation ids, then finds the entries of one.
+            // Only the entries of request-2 are shown.
 
-            var options5 = new OutputGuardOptions { AuditLog = new ConsoleAuditLog() };
+            var log5 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options5 = new OutputGuardOptions();
+            options5.AuditLog = log5;
+
             var guard5 = new OutputGuard(options5);
-
-            var result5 = guard5.Evaluate("SSN 123-45-6789");
-            Console.WriteLine("   Decision: " + result5.Decision);
+            var context5a = new OutputContext();
+            context5a.CorrelationId = "request-1";
+            var context5b = new OutputContext();
+            context5b.CorrelationId = "request-2";
+            var result5a = guard5.Evaluate("Your order shipped yesterday.", context5a);
+            var result5b = guard5.Evaluate("SSN 123-45-6789", context5b);
+            Console.WriteLine($"   Decision: {result5a.Decision} and {result5b.Decision}");
+            foreach (var entry in log5.Find("request-2"))
+                Console.WriteLine($"   {entry.Number} {entry.Type} {entry.CorrelationId}");
             Console.WriteLine();
 
-            Console.WriteLine("6. (approved) You give a correlation id, and every event of the call carries it");
-            // API: OutputContext.CorrelationId, OutputGuardOptions.AuditLog, IAuditLog, Evaluate, OutputEvaluationResult.Decision, AuditEvent.CorrelationId
-            // Checks an answer with an SSN and gives the correlation id request-4711.
-            // It passes, and every event shows request-4711.
+            Console.WriteLine("6. (approved) Get returns the entry with the number you give");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Get, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message, Evaluate
+            // Checks an answer with an SSN, then gets entry number 2 from the log.
+            // Entries are numbered from 1, so only that one entry is shown.
 
-            var options6 = new OutputGuardOptions { AuditLog = new ConsoleAuditLog() };
+            var log6 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options6 = new OutputGuardOptions();
+            options6.AuditLog = log6;
+
             var guard6 = new OutputGuard(options6);
-
-            var result6 = guard6.Evaluate("SSN 123-45-6789", new OutputContext { CorrelationId = "request-4711" });
-            Console.WriteLine("   Decision: " + result6.Decision);
+            var result6 = guard6.Evaluate("SSN 123-45-6789");
+            Console.WriteLine($"   Decision: {result6.Decision}");
+            Console.WriteLine($"   Text:     {result6.SanitizedText}");
+            var entry6 = log6.Get(2);
+            Console.WriteLine($"   {entry6?.Number} {entry6?.Type} {entry6?.Message}");
             Console.WriteLine();
 
-            Console.WriteLine("7. (approved) By default the caller is written as a hash, not as the user name");
-            // API: OutputContext.UserId, OutputGuardOptions.AuditLog, DelegateAuditLog, Evaluate, OutputEvaluationResult.Decision, AuditEvent.CallerId
-            // Checks a clean answer for the user alice and compares the caller id with the name.
-            // It passes, and the caller id is a hash that does not equal the user name.
+            Console.WriteLine("7. (approved) First and Last return the oldest and newest");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.First, AuditLog.Last, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message, Evaluate
+            // Checks an answer with an SSN, then reads the first and the last entry of the log.
+            // The first entry is the oldest in the log, and the last entry is the newest.
 
-            var events7 = new List<AuditEvent>();
-            var options7 = new OutputGuardOptions { AuditLog = new DelegateAuditLog(events7.Add) };
+            var log7 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options7 = new OutputGuardOptions();
+            options7.AuditLog = log7;
+
             var guard7 = new OutputGuard(options7);
-
-            var result7 = guard7.Evaluate("Your order shipped yesterday.", new OutputContext { UserId = "alice" });
-            Console.WriteLine("   Decision: " + result7.Decision);
-            Console.WriteLine("   Caller id equals the user name: " + (events7[0].CallerId == "alice"));
+            var result7 = guard7.Evaluate("SSN 123-45-6789");
+            Console.WriteLine($"   Decision: {result7.Decision}");
+            Console.WriteLine($"   Text:     {result7.SanitizedText}");
+            foreach (var entry in log7.First(1))
+                Console.WriteLine($"   {entry.Number} {entry.Type} {entry.Message}");
+            foreach (var entry in log7.Last(1))
+                Console.WriteLine($"   {entry.Number} {entry.Type} {entry.Message}");
             Console.WriteLine();
 
-            Console.WriteLine("8. (approved) With a key the caller hash is keyed, and Raw mode writes the name");
-            // API: OutputGuardOptions.AuditCallerIdKey, OutputGuardOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, DelegateAuditLog, OutputContext.UserId, AuditEvent.Component, AuditEvent.CallerId
-            // Checks the same answer twice, once with a key and once in Raw mode.
-            // Both pass; only the caller id in the audit event differs.
+            Console.WriteLine("8. (approved) Count returns the number of entries in the log");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Count, Evaluate
+            // Checks an answer with an SSN, then counts the entries in the log.
+            // The count is 2: one entry for the finding and one for the decision.
 
-            var keyedEvents = new List<AuditEvent>();
-            var keyedGuard = new OutputGuard(new OutputGuardOptions { AuditCallerIdKey = "demo-key", AuditLog = new DelegateAuditLog(keyedEvents.Add) });
-            keyedGuard.Evaluate("Hello.", new OutputContext { UserId = "alice" });
+            var log8 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options8 = new OutputGuardOptions();
+            options8.AuditLog = log8;
 
-            var rawEvents = new List<AuditEvent>();
-            var rawGuard = new OutputGuard(new OutputGuardOptions { AuditCallerIdMode = AuditCallerIdMode.Raw, AuditLog = new DelegateAuditLog(rawEvents.Add) });
-            rawGuard.Evaluate("Hello.", new OutputContext { UserId = "alice" });
-
-            Console.WriteLine("   Component: " + keyedEvents[0].Component);
-            Console.WriteLine("   Keyed:     " + keyedEvents[0].CallerId);
-            Console.WriteLine("   Raw:       " + rawEvents[0].CallerId);
+            var guard8 = new OutputGuard(options8);
+            var result8 = guard8.Evaluate("SSN 123-45-6789");
+            Console.WriteLine($"   Decision: {result8.Decision}");
+            Console.WriteLine($"   Text:     {result8.SanitizedText}");
+            Console.WriteLine($"   Entries: {log8.Count()}");
             Console.WriteLine();
 
-            Console.WriteLine("9. (approved) The tamper-evident file log writes a hash chain, and Verify says it is intact");
-            // API: OutputGuardOptions.AuditLog, TamperEvidentFileAuditLog, TamperEvidentFileAuditLog.Verify, OutputContext.CorrelationId, Evaluate, OutputEvaluationResult.Decision
-            // Writes the audit events of one answer to a hash-chained file, then checks the file.
-            // The answer is masked and passes, and Verify returns true because no line was changed.
+            Console.WriteLine("9. (approved) Append mode adds to the end of an existing log");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLogMode.Append, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message, Evaluate
+            // Checks an answer, then opens the same file in Append mode and checks it again.
+            // The new entries are added after the old ones, and the numbering carries on.
 
-            var chainPath = Path.Combine(Path.GetTempPath(), "outputguard-audit-" + Guid.NewGuid().ToString("N") + ".log");
-            var chainOptions = new OutputGuardOptions { AuditLog = new TamperEvidentFileAuditLog(chainPath) };
-            var chainGuard = new OutputGuard(chainOptions);
+            var log9 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options9 = new OutputGuardOptions();
+            options9.AuditLog = log9;
+            var guard9 = new OutputGuard(options9);
+            var result9a = guard9.Evaluate("SSN 123-45-6789");
 
-            var chainResult = chainGuard.Evaluate("SSN 123-45-6789", new OutputContext { UserId = "alice", CorrelationId = "request-4711" });
-            Console.WriteLine("   Decision: " + chainResult.Decision);
-            Console.WriteLine("   Verify:   " + TamperEvidentFileAuditLog.Verify(chainPath));
-            File.Delete(chainPath);
+            var appendLog9 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Append);
+            var appendOptions9 = new OutputGuardOptions();
+            appendOptions9.AuditLog = appendLog9;
+            var appendGuard9 = new OutputGuard(appendOptions9);
+            var result9b = appendGuard9.Evaluate("SSN 123-45-6789");
+            Console.WriteLine($"   Decision: {result9a.Decision} and {result9b.Decision}");
+            foreach (var entry in appendLog9.Read())
+                Console.WriteLine($"   {entry.Number} {entry.Type} {entry.Message}");
             Console.WriteLine();
 
-            Console.WriteLine("10. (blocked) An answer with a cloud key is blocked. The event names the rule");
-            // API: OutputGuardOptions.AuditLog, IAuditLog, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, AuditEvent.RuleCode
-            // Checks an answer that contains a cloud key.
-            // Blocked: Secrets is Block by default, so the whole answer is rejected and logged.
+            Console.WriteLine("10. (approved) A tamper-evident log is verified and passes");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Verify, Evaluate
+            // Checks an answer on a log created with tamperEvident: true, then verifies it.
+            // Verify returns True because no line was changed.
 
-            var options10 = new OutputGuardOptions { AuditLog = new ConsoleAuditLog() };
+            var log10 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create, tamperEvident: true);
+            var options10 = new OutputGuardOptions();
+            options10.AuditLog = log10;
+
             var guard10 = new OutputGuard(options10);
-
-            var result10 = guard10.Evaluate("Key AKIAIOSFODNN7EXAMPLE");
-            Console.WriteLine("   Decision: " + result10.Decision);
-            foreach (OutputFinding f in result10.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
+            var result10 = guard10.Evaluate("SSN 123-45-6789");
+            Console.WriteLine($"   Decision: {result10.Decision}");
+            Console.WriteLine(log10.Verify() ? "   Tamper Evident log is valid" : "   Tamper Evident log is NOT valid");
             Console.WriteLine();
 
-            Console.WriteLine("11. (blocked) The audit log throws, and the blocked answer stays blocked");
-            // API: OutputGuardOptions.AuditLog, OutputGuardOptions.AuditErrorHandler, DelegateAuditLog, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            Console.WriteLine("11. (blocked) A cloud key is blocked and the log names the rule");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEventType.Finding, AuditEntry.Number, AuditEntry.RuleIds, OutputEvaluationResult.Decision, OutputEvaluationResult.Findings, OutputFinding.Message, Evaluate
+            // Checks an answer that contains a cloud key, then reads the finding entries.
+            // It is blocked because Secrets is Block by default, and the entry lists the rule.
+
+            var log11 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options11 = new OutputGuardOptions();
+            options11.AuditLog = log11;
+
+            var guard11 = new OutputGuard(options11);
+            var result11 = guard11.Evaluate("Key AKIAIOSFODNN7EXAMPLE");
+            Console.WriteLine($"   Decision: {result11.Decision}");
+            foreach (OutputFinding finding11 in result11.Findings)
+                Console.WriteLine($"   Finding:  {finding11.RuleCode} - {finding11.Message}");
+            foreach (var entry in log11.Read(AuditEventType.Finding))
+                Console.WriteLine($"   {entry.Number} {entry.Type} {string.Join(", ", entry.RuleIds)}");
+            Console.WriteLine();
+
+            Console.WriteLine("12. (blocked) A failing audit log never changes the decision");
+            // API: OutputGuardOptions.AuditLog, OutputGuardOptions.AuditErrorHandler, DelegateAuditLog, OutputEvaluationResult.Decision, OutputEvaluationResult.Findings, OutputFinding.Message, Evaluate
             // Sets an audit log that throws and an error handler that counts the errors.
             // Blocked: a failing audit log never changes the decision, so it is still rejected.
 
-            var errors11 = new List<string>();
-            var options11 = new OutputGuardOptions
-            {
-                AuditLog = new DelegateAuditLog(_ => throw new IOException("disk full")),
-                AuditErrorHandler = ex => errors11.Add(ex.Message)
-            };
-            var guard11 = new OutputGuard(options11);
+            var errors12 = new List<string>();
+            var options12 = new OutputGuardOptions();
+            options12.AuditLog = new DelegateAuditLog(_ => throw new IOException("disk full"));
+            options12.AuditErrorHandler = ex => errors12.Add(ex.Message);
 
-            var result11 = guard11.Evaluate("Key AKIAIOSFODNN7EXAMPLE");
-            Console.WriteLine("   Decision: " + result11.Decision);
-            foreach (OutputFinding f in result11.Findings)
-                Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action + " - " + f.Message);
-            Console.WriteLine("   Audit errors reported: " + errors11.Count);
-            Console.WriteLine();
-
-            Console.WriteLine("12. (blocked) A line of the tamper-evident file log is edited, and Verify reports it");
-            // API: OutputGuardOptions.AuditLog, TamperEvidentFileAuditLog, TamperEvidentFileAuditLog.Verify, Evaluate, OutputEvaluationResult.Decision
-            // Writes the events of a blocked answer to a file, edits the file, then checks it.
-            // Blocked: each line holds a hash of its content, so Verify returns false.
-
-            var path12 = Path.Combine(Path.GetTempPath(), "outputguard-audit-" + Guid.NewGuid().ToString("N") + ".log");
-            var guard12 = new OutputGuard(new OutputGuardOptions { AuditLog = new TamperEvidentFileAuditLog(path12) });
-
+            var guard12 = new OutputGuard(options12);
             var result12 = guard12.Evaluate("Key AKIAIOSFODNN7EXAMPLE");
-            Console.WriteLine("   Decision: " + result12.Decision);
-            File.WriteAllText(path12, File.ReadAllText(path12).Replace("OutputGuard", "Tampered"));
-            Console.WriteLine("   Verify:   " + TamperEvidentFileAuditLog.Verify(path12));
-            File.Delete(path12);
+            Console.WriteLine($"   Decision: {result12.Decision}");
+            foreach (OutputFinding finding12 in result12.Findings)
+                Console.WriteLine($"   Finding:  {finding12.RuleCode} - {finding12.Message}");
+            Console.WriteLine($"   Audit errors reported: {errors12.Count}");
             Console.WriteLine();
 
-            Console.WriteLine("13. (blocked) The first line of the tamper-evident file log is deleted, and Verify reports it");
-            // API: OutputGuardOptions.AuditLog, TamperEvidentFileAuditLog, TamperEvidentFileAuditLog.Verify, Evaluate, OutputEvaluationResult.Decision
-            // Writes the events of a blocked answer to a file, deletes line one, then checks it.
-            // Blocked: each line must follow the one before it, so Verify returns false.
+            Console.WriteLine("13. (blocked) An edited line of the tamper-evident log is reported");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Verify, Evaluate
+            // Checks an answer on a tamper-evident log, edits one line of the file, then verifies.
+            // Verify returns False because a line was changed.
 
-            var path13 = Path.Combine(Path.GetTempPath(), "outputguard-audit-" + Guid.NewGuid().ToString("N") + ".log");
-            var guard13 = new OutputGuard(new OutputGuardOptions { AuditLog = new TamperEvidentFileAuditLog(path13) });
+            var log13 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create, tamperEvident: true);
+            var options13 = new OutputGuardOptions();
+            options13.AuditLog = log13;
 
+            var guard13 = new OutputGuard(options13);
             var result13 = guard13.Evaluate("Key AKIAIOSFODNN7EXAMPLE");
-            Console.WriteLine("   Decision: " + result13.Decision);
-            File.WriteAllLines(path13, File.ReadAllLines(path13).Skip(1));
-            Console.WriteLine("   Verify:   " + TamperEvidentFileAuditLog.Verify(path13));
-            File.Delete(path13);
+            Console.WriteLine($"   Decision: {result13.Decision}");
+            File.WriteAllText("outputguard-audit-demo.log", File.ReadAllText("outputguard-audit-demo.log").Replace("OutputGuard", "Tampered"));
+            Console.WriteLine(log13.Verify() ? "   Tamper Evident log is valid" : "   Tamper Evident log is NOT valid");
             Console.WriteLine();
 
-            Console.WriteLine("14. (blocked) Two lines of the tamper-evident file log are swapped, and Verify reports it");
-            // API: OutputGuardOptions.AuditLog, TamperEvidentFileAuditLog, TamperEvidentFileAuditLog.Verify, Evaluate, OutputEvaluationResult.Decision
-            // Writes the events of a blocked answer to a file, swaps two lines, then checks it.
-            // Blocked: each line must follow the one before it, so Verify returns false.
+            Console.WriteLine("14. (blocked) A deleted line of the tamper-evident log is reported");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Verify, Evaluate
+            // Checks an answer on a tamper-evident log, deletes its first line, then verifies it.
+            // Verify returns False because a line is missing.
 
-            var path14 = Path.Combine(Path.GetTempPath(), "outputguard-audit-" + Guid.NewGuid().ToString("N") + ".log");
-            var guard14 = new OutputGuard(new OutputGuardOptions { AuditLog = new TamperEvidentFileAuditLog(path14) });
+            var log14 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create, tamperEvident: true);
+            var options14 = new OutputGuardOptions();
+            options14.AuditLog = log14;
 
+            var guard14 = new OutputGuard(options14);
             var result14 = guard14.Evaluate("Key AKIAIOSFODNN7EXAMPLE");
-            Console.WriteLine("   Decision: " + result14.Decision);
-            string[] lines14 = File.ReadAllLines(path14);
-            File.WriteAllLines(path14, new[] { lines14[1], lines14[0] }.Concat(lines14.Skip(2)));
-            Console.WriteLine("   Verify:   " + TamperEvidentFileAuditLog.Verify(path14));
-            File.Delete(path14);
+            Console.WriteLine($"   Decision: {result14.Decision}");
+            File.WriteAllLines("outputguard-audit-demo.log", File.ReadAllLines("outputguard-audit-demo.log").Skip(1));
+            Console.WriteLine(log14.Verify() ? "   Tamper Evident log is valid" : "   Tamper Evident log is NOT valid");
+            Console.WriteLine();
+
+            Console.WriteLine("15. (blocked) Swapped lines of the tamper-evident log are reported");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Verify, Evaluate
+            // Checks an answer on a tamper-evident log, swaps its first two lines, then verifies.
+            // Verify returns False because the lines are out of order.
+
+            var log15 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create, tamperEvident: true);
+            var options15 = new OutputGuardOptions();
+            options15.AuditLog = log15;
+
+            var guard15 = new OutputGuard(options15);
+            var result15 = guard15.Evaluate("Key AKIAIOSFODNN7EXAMPLE");
+            Console.WriteLine($"   Decision: {result15.Decision}");
+            var lines15 = File.ReadAllLines("outputguard-audit-demo.log");
+            File.WriteAllLines("outputguard-audit-demo.log", new[] { lines15[1], lines15[0] }.Concat(lines15.Skip(2)));
+            Console.WriteLine(log15.Verify() ? "   Tamper Evident log is valid" : "   Tamper Evident log is NOT valid");
             Console.WriteLine();
         }
     }

@@ -106,13 +106,16 @@ var result = guard.Evaluate(text, context);
 
 The user id comes from the name identifier claim (or the name). An anonymous principal gives no user id, and the caller is written as `anonymous`. Audit events carry a lowercase hexadecimal hash of the user id by default, never the id itself. Set `AuditCallerIdKey` on `OutputGuardOptions` to use a keyed hash (HMAC-SHA256) that cannot be matched without the key, or set `AuditCallerIdMode` to `Raw` to write the id as it is. Every event carries the component name `OutputGuard`.
 
-`TamperEvidentFileAuditLog` is an optional `IAuditLog` that writes every event to a file as a hash chain, optionally encrypted with a 32-byte key that you supply:
+`AuditLog` is an optional `IAuditLog` that writes every event to a file. With `tamperEvident: true` it writes a hash chain, optionally encrypted with a 32-byte key that you supply:
 
 ```csharp
-var options = new OutputGuardOptions { AuditLog = new TamperEvidentFileAuditLog("audit.log") };
-bool intact = TamperEvidentFileAuditLog.Verify("audit.log");
+var log = new AuditLog("audit.log", AuditLogMode.Create, tamperEvident: true);
+var options = new OutputGuardOptions { AuditLog = log };
+bool intact = log.Verify();
 ```
 
-`Verify` returns `true` when the whole chain is intact and `false` when a line was edited or deleted, the file is missing or damaged, or the key is wrong. It is tamper-evident, not immutable or tamper-proof, and it reduces risk. Events never carry the response text or matched values.
+It is tamper-evident, not immutable or tamper-proof, and it reduces risk. Events never carry the response text or matched values.
 
-Release version: 1.0.6
+You can also read the log back with `AuditLog` itself: `Read()` returns every entry, `Read(type)` the entries of one type, `Find("text")` the entries that mention a text, `Get(number)` one entry, `First(count)` and `Last(count)` the oldest and newest entries, and `Count()` the number of entries. `Write("note")` adds a note of your own. `AuditLogMode.Append` continues an existing file and `AuditLogMode.Create` starts a new one.
+
+Release version: 1.0.9

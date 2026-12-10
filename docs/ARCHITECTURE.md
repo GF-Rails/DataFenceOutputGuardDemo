@@ -6,7 +6,7 @@ DataFenceComponents Copyright (c) 2026 All rights reserved.
 
 - Deterministic and rule-based. No model, database or network code in evaluation.
 - Independent of other DataFence components.
-- Options are validated and copied when the guard is created, so later changes to the options object have no effect. One
+have no effect. One instance is safe for concurrent use.
 - Fail closed: a scan timeout, an internal error, a policy timeout or exception, or a malformed JSON response returns `Decision.Blocked`.
 - Regular expressions use non-backtracking matching with a timeout.
 
@@ -37,4 +37,4 @@ Evaluation holds no shared mutable state. A custom policy runs on a pool thread 
 
 ## Users and audit sink
 
-OutputGuard holds no user store. The user comes from the application through `OutputContext.UserId`, or from a ClaimsPrincipal through `OutputContext.FromPrincipal`. Audit events carry a hash of the user id. The optional `TamperEvidentFileAuditLog` is an `IAuditLog` that chains each event to the previous one with SHA-256, optionally encrypting each line. It detects edited or deleted lines. It is tamper-evident, not immutable or tamper-proof.
+OutputGuard holds no user store. The user comes from the application through `OutputContext.UserId`, or from a ClaimsPrincipal through `OutputContext.FromPrincipal`. Audit events carry a hash of the user id. The optional tamper-evident mode of `AuditLog` is an `IAuditLog` that chains each event to the previous one with SHA-256, optionally encrypting each line. It detects edited or deleted lines. It is tamper-evident, not immutable or tamper-proof.
