@@ -159,11 +159,11 @@ namespace Demo.Tests
             options9.AuditLog = log9;
             var guard9 = new OutputGuard(options9);
             var result9a = guard9.Evaluate("SSN 123-45-6789");
-
             var appendLog9 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Append);
             var appendOptions9 = new OutputGuardOptions();
             appendOptions9.AuditLog = appendLog9;
             var appendGuard9 = new OutputGuard(appendOptions9);
+
             var result9b = appendGuard9.Evaluate("SSN 123-45-6789");
             Console.WriteLine($"   Decision: {result9a.Decision} and {result9b.Decision}");
             foreach (var entry in appendLog9.Read())

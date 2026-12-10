@@ -2,64 +2,155 @@
 using DataFence.OutputGuard;
 namespace Demo.Tests
 {
-	public static class UsersDemo
-	{
-		// This demo shows how the signed-in user of your application (a ClaimsPrincipal) is passed to
-		// OutputGuard. Approved examples come first, blocked examples after.
-		public static void StartDemo()
-		{
-			Console.WriteLine("1. (approved) A signed-in user receives a clean answer");
-			// API: OutputContext.FromPrincipal, OutputGuardOptions.Policy, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText
-			// Converts the signed-in user to a context and sets a policy that blocks anyone who is not signed in.
-			// Approved: the user ann is signed in, so the policy allows the answer and it passes.
+    public static class UsersDemo
+    {
+        // This demo shows how the signed-in user of your application (a ClaimsPrincipal) becomes
+        // an OutputContext. Its user id goes to the audit log and can be read by a policy.
+        // Approved examples come first, blocked examples after.
+        public static void StartDemo()
+        {
+            var guard = new OutputGuard();
 
-			var options1 = new OutputGuardOptions
-			{
-				Policy = ctx => ctx.UserId is null
-					? PolicyDecision.Block("Sign in first")
-					: PolicyDecision.Allow()
-			};
-			var guard1 = new OutputGuard(options1);
+            Console.WriteLine("1. (approved) An anonymous user receives a clean answer");
+            // API: DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Creates a user without a user id and converts it to a context.
+            // Approved: the answer has no finding, so it passes. The UserId is empty.
 
-			var context1 = OutputContext.FromPrincipal(DemoOnly.GetUser("ann"), "users-1");
-			var result1 = guard1.Evaluate("Your order shipped yesterday.", context1);
-			Console.WriteLine("   Decision: " + result1.Decision);
-			Console.WriteLine("   Text:     " + result1.SanitizedText);
-			Console.WriteLine();
+            var user1 = DataFenceUser.Create();
+            var context1 = OutputContext.FromPrincipal(user1);
 
-			Console.WriteLine("2. (approved) A user created with DataFenceUser receives a clean answer");
-			// API: DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText
-			// Creates the signed-in user from a plain user id when your application has no ClaimsPrincipal yet.
-			// Approved: the answer has no finding, so it passes unchanged.
+            var result1 = guard.Evaluate("Your order shipped yesterday.", context1);
+            Console.WriteLine("   UserId:   " + context1.UserId);
+            Console.WriteLine("   Decision: " + result1.Decision);
+            Console.WriteLine("   Text:     " + result1.SanitizedText);
+            foreach (OutputFinding f in result1.Findings)
+                Console.WriteLine("   Finding:  " + f.RuleCode + " - " + f.Message);
+            Console.WriteLine();
 
-			var guard2 = new OutputGuard();
+            Console.WriteLine("2. (approved) A signed-in user created with DataFenceUser");
+            // API: DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Creates the signed-in user from a plain user id, without a ClaimsPrincipal.
+            // Approved: the answer has no finding, so it passes. The UserId is bob.
 
-			var context2 = OutputContext.FromPrincipal(DataFenceUser.Create("bob", "acme"));
-			var result2 = guard2.Evaluate("Your order shipped yesterday.", context2);
-			Console.WriteLine("   Decision: " + result2.Decision);
-			Console.WriteLine("   Text:     " + result2.SanitizedText);
-			Console.WriteLine();
+            var user2 = DataFenceUser.Create("bob");
+            var context2 = OutputContext.FromPrincipal(user2);
 
-			Console.WriteLine("3. (blocked) A user who is not signed in");
-			// API: DataFenceUser.Create, OutputContext.FromPrincipal, OutputGuardOptions.Policy, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText
-			// Converts an anonymous user to a context, which has no user id, with the same policy.
-			// Blocked: the policy blocks any answer when there is no signed-in user.
+            var result2 = guard.Evaluate("Your order shipped yesterday.", context2);
+            Console.WriteLine("   UserId:   " + context2.UserId);
+            Console.WriteLine("   Decision: " + result2.Decision);
+            Console.WriteLine("   Text:     " + result2.SanitizedText);
+            foreach (OutputFinding f in result2.Findings)
+                Console.WriteLine("   Finding:  " + f.RuleCode + " - " + f.Message);
+            Console.WriteLine();
 
-			var options3 = new OutputGuardOptions
-			{
-				Policy = ctx => ctx.UserId is null
-					? PolicyDecision.Block("Sign in first")
-					: PolicyDecision.Allow()
-			};
-			var guard3 = new OutputGuard(options3);
+            Console.WriteLine("3. (approved) A signed-in user from a ClaimsPrincipal");
+            // API: OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Converts the ClaimsPrincipal of your application, such as HttpContext.User.
+            // Approved: the answer has no finding, so it passes. The UserId is taken from the user.
 
-			var context3 = OutputContext.FromPrincipal(DataFenceUser.Create());
-			var result3 = guard3.Evaluate("Your order shipped yesterday.", context3);
-			Console.WriteLine("   Decision: " + result3.Decision);
-			Console.WriteLine("   Text:     " + result3.SanitizedText);
-			foreach (OutputFinding f in result3.Findings)
-				Console.WriteLine("   Finding:  " + f.RuleCode + " " + f.Action);
-			Console.WriteLine();
-		}
-	}
+            var user3 = DemoOnly.GetUser("ann");
+            var context3 = OutputContext.FromPrincipal(user3, "users-3");
+
+            var result3 = guard.Evaluate("Your order shipped yesterday.", context3);
+            Console.WriteLine("   UserId:   " + context3.UserId);
+            Console.WriteLine("   Decision: " + result3.Decision);
+            Console.WriteLine("   Text:     " + result3.SanitizedText);
+            foreach (OutputFinding f in result3.Findings)
+                Console.WriteLine("   Finding:  " + f.RuleCode + " - " + f.Message);
+            Console.WriteLine();
+
+            Console.WriteLine("4. (approved) A user with a tenant and roles");
+            // API: DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Creates a user with a tenant and a role. The context keeps only the user id.
+            // Approved: the answer has no finding, so it passes. The UserId is still bob.
+
+            var roles4 = new string[] { "admin" };
+            var user4 = DataFenceUser.Create("bob", "acme", roles4);
+            var context4 = OutputContext.FromPrincipal(user4);
+
+            var result4 = guard.Evaluate("Your order shipped yesterday.", context4);
+            Console.WriteLine("   UserId:   " + context4.UserId);
+            Console.WriteLine("   Decision: " + result4.Decision);
+            Console.WriteLine("   Text:     " + result4.SanitizedText);
+            foreach (OutputFinding f in result4.Findings)
+                Console.WriteLine("   Finding:  " + f.RuleCode + " - " + f.Message);
+            Console.WriteLine();
+
+            Console.WriteLine("5. (approved) The audit log stores the user as a hash");
+            // API: OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId, DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Checks a clean answer for bob, then reads the log.
+            // Approved: the entries name the caller as a hash, not as bob.
+
+            var log5 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options5 = new OutputGuardOptions();
+            options5.AuditLog = log5;
+            var guard5 = new OutputGuard(options5);
+            var user5 = DataFenceUser.Create("bob");
+            var context5 = OutputContext.FromPrincipal(user5);
+
+            var result5 = guard5.Evaluate("Your order shipped yesterday.", context5);
+            Console.WriteLine("   Decision: " + result5.Decision);
+            Console.WriteLine("   Text:     " + result5.SanitizedText);
+            foreach (OutputFinding f in result5.Findings)
+                Console.WriteLine("   Finding:  " + f.RuleCode + " - " + f.Message);
+            foreach (var entry in log5.Read())
+                Console.WriteLine("   " + entry.Number + " " + entry.Type + " caller=" + entry.CallerId);
+            Console.WriteLine();
+
+            Console.WriteLine("6. (approved) The audit log stores the user id as it is");
+            // API: OutputGuardOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, OutputGuardOptions.AuditLog, AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId, DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Sets the caller mode to Raw, checks a clean answer for bob, then reads the log.
+            // Approved: the entries name bob as the caller.
+
+            var log6 = new AuditLog("outputguard-audit-demo.log", AuditLogMode.Create);
+            var options6 = new OutputGuardOptions();
+            options6.AuditCallerIdMode = AuditCallerIdMode.Raw;
+            options6.AuditLog = log6;
+            var guard6 = new OutputGuard(options6);
+            var user6 = DataFenceUser.Create("bob");
+            var context6 = OutputContext.FromPrincipal(user6);
+
+            var result6 = guard6.Evaluate("Your order shipped yesterday.", context6);
+            Console.WriteLine("   Decision: " + result6.Decision);
+            Console.WriteLine("   Text:     " + result6.SanitizedText);
+            foreach (OutputFinding f in result6.Findings)
+                Console.WriteLine("   Finding:  " + f.RuleCode + " - " + f.Message);
+            foreach (var entry in log6.Read())
+                Console.WriteLine("   " + entry.Number + " " + entry.Type + " caller=" + entry.CallerId);
+            Console.WriteLine();
+
+            Console.WriteLine("7. (blocked) A social security number is blocked for a signed-in user");
+            // API: OutputGuardOptions.Ssn, DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Sets the Ssn option to Block and converts the signed-in user to a context.
+            // Blocked: the answer contains a social security number and Ssn is set to Block.
+
+            var options7 = new OutputGuardOptions();
+            options7.Ssn = RedactOrBlockOrOff.Block;
+            var guard7 = new OutputGuard(options7);
+            var user7 = DataFenceUser.Create("bob");
+            var context7 = OutputContext.FromPrincipal(user7);
+
+            var result7 = guard7.Evaluate("Your SSN is 123-45-6789.", context7);
+            Console.WriteLine("   Decision: " + result7.Decision);
+            Console.WriteLine("   Text:     " + result7.SanitizedText);
+            foreach (OutputFinding f in result7.Findings)
+                Console.WriteLine("   Finding:  " + f.RuleCode + " - " + f.Message);
+            Console.WriteLine();
+
+            Console.WriteLine("8. (blocked) An anonymous user, the answer contains a secret");
+            // API: DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Converts an anonymous user to a context and checks an answer that contains a key.
+            // Blocked: Secrets is Block by default, so not being signed in changes nothing.
+
+            var user8 = DataFenceUser.Create();
+            var context8 = OutputContext.FromPrincipal(user8);
+
+            var result8 = guard.Evaluate("Key AKIAIOSFODNN7EXAMPLE", context8);
+            Console.WriteLine("   Decision: " + result8.Decision);
+            Console.WriteLine("   Text:     " + result8.SanitizedText);
+            foreach (OutputFinding f in result8.Findings)
+                Console.WriteLine("   Finding:  " + f.RuleCode + " - " + f.Message);
+            Console.WriteLine();
+        }
+    }
 }
