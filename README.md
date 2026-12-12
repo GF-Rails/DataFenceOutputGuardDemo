@@ -89,6 +89,10 @@ Rule codes are never reused or renumbered once released.
 | Regex timeout | 250 ms |
 | Policy timeout | 2 s |
 
+## Masking options
+
+`MaskStyle` chooses how redacted values look: `Labeled` (the default) or `Formatted`. Set `SsnShowLastFour` to keep the last four digits of a formatted social security number, set `MaskText` for one replacement, or set `MaskFactory` to supply a mask by category tag. `MaskFactory` takes priority over an explicitly selected `MaskStyle`, which takes priority over `MaskText`.
+
 ## Privacy of results
 
 Findings and audit events never carry the matched text. They carry the rule code, offsets, a JSON Pointer (JSON input only), a masked preview and a SHA-256 hash.
@@ -118,4 +122,4 @@ It is tamper-evident, not immutable or tamper-proof, and it reduces risk. Events
 
 You can also read the log back with `AuditLog` itself: `Read()` returns every entry, `Read(type)` the entries of one type, `Find("text")` the entries that mention a text, `Get(number)` one entry, `First(count)` and `Last(count)` the oldest and newest entries, and `Count()` the number of entries. `Write("note")` adds a note of your own. `AuditLogMode.Append` continues an existing file and `AuditLogMode.Create` starts a new one.
 
-Release version: 1.1.0
+Release version: 1.1.2

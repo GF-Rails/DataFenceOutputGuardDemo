@@ -1,4 +1,4 @@
-// DataFenceComponents Copyright (c) 2026 All rights reserved.
+﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.OutputGuard;
 namespace Demo.Tests
 {
@@ -125,7 +125,7 @@ namespace Demo.Tests
             // Blocked: the answer contains a social security number and Ssn is set to Block.
 
             var options7 = new OutputGuardOptions();
-            options7.Ssn = RedactOrBlockOrOff.Block;
+            options7.Ssn = SensitiveDataAction.Block;
             var guard7 = new OutputGuard(options7);
             var user7 = DataFenceUser.Create("bob");
             var context7 = OutputContext.FromPrincipal(user7);

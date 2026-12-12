@@ -1,4 +1,4 @@
-# DataFence OutputGuard API
+﻿# DataFence OutputGuard API
 
 Copyright (c) 2026 DataFence. All rights reserved.
 
@@ -152,16 +152,17 @@ Set the properties, then pass the object to the `OutputGuard` constructor.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| Ssn | RedactOrBlockOrOff | Redact | Social security numbers. |
-| CreditCard | RedactOrBlockOrOff | Redact | Credit card numbers. |
-| Email | RedactOrBlockOrOff | Off | Email addresses. |
-| Phone | RedactOrBlockOrOff | Off | Phone numbers. |
-| DateOfBirth | RedactOrBlockOrOff | Off | Dates of birth. |
+| Ssn | SensitiveDataAction | Redact | Social security numbers. |
+| CreditCard | SensitiveDataAction | Redact | Credit card numbers. |
+| Email | SensitiveDataAction | Off | Email addresses. |
+| Phone | SensitiveDataAction | Off | Phone numbers. |
+| DateOfBirth | SensitiveDataAction | Off | Dates of birth. |
 | Secrets | RedactOrBlock | Block | Known secret formats such as cloud keys, tokens, connection strings and private keys. |
-| BearerTokens | RedactOrBlockOrOff | Redact | Bearer tokens. |
-| MaskFactory | Func&lt;string, string&gt;? | null | Supplies a custom mask. The argument is the category tag, for example SSN. |
-| MaskStyle | MaskStyle | Labeled | How redacted values look. |
-| SsnShowLastFour | bool | false | Keep the last four digits of a masked SSN. |
+| BearerTokens | SensitiveDataAction | Redact | Bearer tokens. |
+| MaskFactory | Func&lt;string, string&gt;? | null | Supplies a custom mask by category tag; takes priority over MaskStyle and MaskText. |
+| MaskText | string? | null | Replacement used when no style or factory was explicitly selected; null uses labeled masks. |
+| MaskStyle | MaskStyle | Labeled | Select labeled or formatted masks; an explicitly selected style takes priority over MaskText. |
+| SsnShowLastFour | bool | false | Keep the last four digits of a formatted SSN. |
 
 ### Your policy
 
@@ -306,7 +307,7 @@ Events never carry the response text or matched values, so neither does the file
 | NormalizeOrBlock | Normalize, Block |
 | StripOrBlockOrOff | Strip, Block, Off |
 | RedactOrBlock | Redact, Block |
-| RedactOrBlockOrOff | Redact, Block, Off |
+| SensitiveDataAction | Redact, Block, Off |
 | StringLengthUnit | Utf16CodeUnits, TextElements |
 | MaskStyle | Labeled, Formatted |
 | AuditEventType | Unknown, Decision, Finding |
