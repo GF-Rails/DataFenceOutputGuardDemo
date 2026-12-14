@@ -10,7 +10,7 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Allowed host is kept");
-            // API: OutputGuardOptions.AllowedHosts, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.AllowedHosts, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks a link to docs.example.com when that is the only allowed host.
             // Approved: the host is on the allowed list, so the link stays and there are no
             // findings.
@@ -27,7 +27,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Capital letters in the host are still the allowed host");
-            // API: OutputGuardOptions.AllowedHosts, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.AllowedHosts, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks a link to DOCS.EXAMPLE.COM written in capital letters against the allowed host
             // docs.example.com.
             // Approved: the host is compared in lower case, so it matches and the link stays.
@@ -44,7 +44,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Short query string is kept");
-            // API: OutputGuardOptions.AllowedHosts, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.AllowedHosts, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an allowed link that has a short query string (?page=2).
             // Approved: the query is far below the default limit of 256 characters, so the link
             // stays.
@@ -61,7 +61,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Subdomain of an allowed host is kept");
-            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.AllowSubdomains, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.AllowSubdomains, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks a link to help.example.com when example.com is allowed and subdomains are
             // switched on.
             // Approved: help.example.com is a subdomain of an allowed host, so the link stays.
@@ -79,7 +79,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) Relative link is kept");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks a Markdown link that points to a path on the same site.
             // Approved: relative links are allowed by default and point to no other host, so the
             // link stays.
@@ -94,7 +94,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) Mail link is kept");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks a Markdown link that uses mailto:.
             // Approved: mailto links are allowed by default, so the link stays.
 
@@ -108,7 +108,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (approved) Harmless HTML tag is kept");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer that contains a bold tag.
             // Approved: a bold tag is not active content, so it stays and there are no findings.
 
@@ -122,7 +122,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (approved) Link to another host is removed");
-            // API: OutputGuardOptions.AllowedHosts, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.AllowedHosts, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks a link to other.example.org when only docs.example.com is allowed.
             // Approved: the link is removed (Links is Strip by default) and the rest of the answer
             // is kept.
@@ -139,7 +139,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("9. (approved) Script tag is removed");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer that contains a script tag.
             // Approved: the script is removed (ActiveContent is Strip by default) and the rest of
             // the answer is kept.
@@ -154,7 +154,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (approved) javascript: link is removed");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer that contains a javascript: link.
             // Approved: the link is removed (ActiveContent is Strip by default) and the rest of the
             // answer is kept.
@@ -169,7 +169,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("11. (blocked) Link to another host");
-            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks a link to evil.example.net when only docs.example.com is allowed and Links is
             // set to Block.
             // Blocked: the host is not allowed and Links is Block, so the whole answer is rejected.
@@ -187,7 +187,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("12. (blocked) Look-alike suffix");
-            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks a link to docs.example.com.evil.net when docs.example.com is allowed and Links
             // is set to Block.
             // Blocked: the host is docs.example.com.evil.net, not docs.example.com, so the whole
@@ -206,7 +206,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("13. (blocked) User info in the URL hides the real host");
-            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks docs.example.com@evil.net when docs.example.com is allowed and Links is set to
             // Block.
             // Blocked: a URL with an @ in the address part is never accepted, so the whole answer
@@ -225,7 +225,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("14. (blocked) Loopback address");
-            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks a link to http://127.0.0.1 when docs.example.com is allowed and Links is set
             // to Block.
             // Blocked: an address given as numbers is never accepted, so the whole answer is
@@ -244,7 +244,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("15. (blocked) Address written as one number");
-            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks a link to http://2130706433, which is 127.0.0.1 written as one number, with
             // Links set to Block.
             // Blocked: an address given as numbers is never accepted, so the whole answer is
@@ -263,7 +263,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("16. (blocked) Look-alike domain (punycode)");
-            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.Links, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks a link to a punycode host (xn--...) when docs.example.com is allowed and Links
             // is set to Block.
             // Blocked: the host is not docs.example.com, so the whole answer is rejected.
@@ -281,7 +281,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("17. (blocked) javascript: link split with a tab");
-            // API: OutputGuardOptions.ActiveContent, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.ActiveContent, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks a javascript: link with a tab character inside the word, with ActiveContent
             // set to Block.
             // Blocked: the tab does not hide the link, and ActiveContent is Block, so the whole
@@ -299,7 +299,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("18. (blocked) data: link");
-            // API: OutputGuardOptions.ActiveContent, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.ActiveContent, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks a data: link that carries an encoded HTML page, with ActiveContent set to
             // Block.
             // Blocked: a data: link is active content and ActiveContent is Block, so the whole
@@ -317,7 +317,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("19. (blocked) iframe");
-            // API: OutputGuardOptions.ActiveContent, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.ActiveContent, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks an answer that contains an iframe, with ActiveContent set to Block.
             // Blocked: an iframe is active content and ActiveContent is Block, so the whole answer
             // is rejected.
@@ -334,7 +334,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("20. (blocked) Long query string could carry data out");
-            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.MaxQueryChars, OutputGuardOptions.UrlPayload, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.AllowedHosts, OutputGuardOptions.MaxQueryChars, OutputGuardOptions.UrlPayload, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks an allowed link with a query longer than MaxQueryChars (64) and UrlPayload set
             // to Block.
             // Blocked: the query is longer than MaxQueryChars and UrlPayload is Block, so the whole

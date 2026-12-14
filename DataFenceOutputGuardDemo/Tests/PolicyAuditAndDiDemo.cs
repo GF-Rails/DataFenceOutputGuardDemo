@@ -13,7 +13,7 @@ namespace Demo.Tests
 		public static void StartDemo()
 		{
 			Console.WriteLine("1. (approved) Policy allows");
-			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Sets a policy that blocks any answer that contains the word internal, then checks a
 			// note without it.
 			// Approved: the policy allows the answer, so it passes and there are no findings.
@@ -35,7 +35,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("2. (approved) Policy replaces text");
-			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Redact, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Redact, PolicyDecision.Allow, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Sets a policy that replaces the word foo with bar, then checks an answer that
 			// contains foo.
 			// Approved: the policy gives replacement text, so the answer passes with the new
@@ -58,7 +58,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("3. (approved) Guest, clean answer");
-			// API: OutputGuardOptions.Policy, OutputContext.UserId, OutputContext.Findings, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuardOptions.Policy, OutputContext.UserId, OutputContext.Findings, PolicyDecision.Block, PolicyDecision.Allow, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Sets a policy that blocks the user guest when the answer already has a finding, then
 			// checks a clean answer.
 			// Approved: the answer has no finding, so the policy allows it and it passes.
@@ -80,7 +80,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("4. (approved) Guard from dependency injection, allowed host");
-			// API: AddOutputGuard, OutputGuardOptions.AllowedHosts, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuardServiceCollectionExtensions.AddOutputGuard, OutputGuardOptions.AllowedHosts, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Adds OutputGuard to a service collection with docs.example.com as the allowed host,
 			// then checks a link to it.
 			// Approved: the host is allowed, so the link stays and there are no findings.
@@ -98,7 +98,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("5. (approved) One shared instance");
-			// API: AddOutputGuard
+			// API: OutputGuardServiceCollectionExtensions.AddOutputGuard
 			// Adds OutputGuard to a service collection, then asks the provider for it twice.
 			// Approved: both requests return the same instance, so the printed value is True.
 
@@ -111,7 +111,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("6. (approved) Async version for web servers");
-			// API: EvaluateAsync, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard.EvaluateAsync, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Checks an answer that contains an SSN with the async method, which is meant for web
 			// servers.
 			// Approved: it gives the same result as Evaluate, so the SSN is masked and the answer
@@ -127,7 +127,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("7. (blocked) Policy blocks");
-			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that blocks any answer that contains the word internal, then checks a
 			// memo that contains it.
 			// Blocked: the policy blocks the answer, so the whole answer is rejected.
@@ -149,7 +149,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("8. (blocked) Guest, answer with a finding");
-			// API: OutputGuardOptions.Policy, OutputContext.UserId, OutputContext.Findings, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuardOptions.Policy, OutputContext.UserId, OutputContext.Findings, PolicyDecision.Block, PolicyDecision.Allow, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that blocks the user guest when the answer already has a finding, then
 			// checks an SSN.
 			// Blocked: the SSN is masked first, which is a finding, so the policy then blocks the
@@ -172,7 +172,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("9. (blocked) Policy does not run after a block");
-			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuardOptions.Policy, OutputContext.Text, PolicyDecision.Block, PolicyDecision.Allow, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that blocks the word internal, then checks an answer with a cloud key
 			// and the word internal.
 			// Blocked: the key is blocked before the policy runs, so the finding is about the
@@ -195,7 +195,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("10. (blocked) Policy too slow");
-			// API: OutputGuardOptions.Policy, OutputGuardOptions.PolicyTimeout, PolicyDecision.Allow, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuardOptions.Policy, OutputGuardOptions.PolicyTimeout, PolicyDecision.Allow, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that takes 1 second and a policy time limit of 100 milliseconds, then
 			// checks a short answer.
 			// Blocked: the policy is too slow, so the answer is rejected (fails closed).
@@ -215,7 +215,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("11. (blocked) Policy throws");
-			// API: OutputGuardOptions.Policy, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuardOptions.Policy, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets a policy that throws an error, then checks a short answer.
 			// Blocked: the policy failed, so the answer is rejected (fails closed).
 
@@ -233,7 +233,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("12. (blocked) Guard from dependency injection, secret");
-			// API: AddOutputGuard, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuardServiceCollectionExtensions.AddOutputGuard, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Adds OutputGuard to a service collection with the default settings, then checks an
 			// answer that contains a cloud key.
 			// Blocked: Secrets is Block by default, so the whole answer is rejected.

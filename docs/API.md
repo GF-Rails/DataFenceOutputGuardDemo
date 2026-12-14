@@ -209,6 +209,18 @@ Put these on the properties of the class you pass to `Evaluate<T>`. A violation 
 | OutputCollectionSize | int min, int max | property or field | The number of items must be within the range. |
 | OutputAllowedValues | params object?[] values | property or field | The value must be one of the listed values. |
 
+### JsonSchemaRules&lt;T&gt;
+
+The object passed to the `configure` action of `AddSchema<T>`. Each method returns the same `JsonSchemaRules<T>`, so calls can be chained. A violation blocks the response (OUT015).
+
+| Method | Parameters | Return Type | Description |
+|---|---|---|---|
+| `Required<TProp>` | `Expression<Func<T, TProp>> property` | `JsonSchemaRules<T>` | The property must be present and not null. |
+| `Range<TProp>` | `Expression<Func<T, TProp>> property`, `double min`, `double max` | `JsonSchemaRules<T>` | The numeric property must be within the range. `TProp` must be a value type. |
+| `StringLength` | `Expression<Func<T, string?>> property`, `int min`, `int max` | `JsonSchemaRules<T>` | The string length must be within the range. |
+| `CollectionSize<TProp>` | `Expression<Func<T, TProp>> property`, `int min`, `int max` | `JsonSchemaRules<T>` | The number of items must be within the range. `TProp` must be a collection. |
+| `AllowedValues<TProp>` | `Expression<Func<T, TProp>> property`, `params TProp[] values` | `JsonSchemaRules<T>` | The value must be one of the listed values. |
+
 ## Audit
 
 | Type | Member | Description |
@@ -231,6 +243,9 @@ An audit event never carries the raw text or the matched value.
 | TimestampUtc | DateTimeOffset | none | When the event happened. |
 | Duration | TimeSpan | none | Time spent so far in the call. |
 | Message | string? | null | Optional plain text. |
+| TenantId | string | empty | The tenant of the signed-in user, or blank. |
+| RuleIds | IReadOnlyList&lt;string&gt; | empty | The rule codes behind the event. Codes only, never text. |
+| Details | IReadOnlyDictionary&lt;string, string&gt; | empty | Extra named values that only one component has. Identifiers and codes only, never text. |
 | Decision | Decision | none | The decision of the call. |
 | Stage | OutputStage? | null | The stage of a finding. |
 | RuleCode | string? | null | The rule code of a finding. |
@@ -245,7 +260,17 @@ An audit event never carries the raw text or the matched value.
 
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
-| `FromPrincipal` (static) | `ClaimsPrincipal user`, `string? correlationId` | `OutputContext` | none | Builds a context from a signed-in user. `UserId` comes from the name identifier claim (or the name) and is null for an anonymous or null principal. The correlation id is kept. |
+| `FromPrincipal` (static) | `ClaimsPrincipal user`, `string? correlationId = null` | `OutputContext` | none | Builds a context from a signed-in user. `UserId` comes from the name identifier claim (or the name) and is null for an anonymous or null principal. The correlation id is kept. |
+
+### DataFenceUser
+
+Builds a `ClaimsPrincipal` for a customer whose own user type is not already a `ClaimsPrincipal`. It stores nothing. Pass the result to `OutputContext.FromPrincipal`.
+
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| `Create` (static) | `string? userId = null`, `string? tenantId = null`, `IEnumerable<string>? roles = null` | `ClaimsPrincipal` | none | Creates the principal. A null, empty or blank `userId` gives an anonymous principal with no claims. Otherwise the user is signed in, with name and name identifier claims set to `userId`, a `TenantId` claim when `tenantId` is not blank, and one role claim for each entry in `roles`. |
+
+`DataFenceClaims.TenantId` is the constant for the `TenantId` claim name.
 
 ### AuditLog
 
@@ -270,6 +295,10 @@ An `IAuditLog` that writes events to a file, one line per event. You give it a f
 | `Append` | Adds to an existing file and continues its numbering. This is the default. |
 | `Create` | Starts a new, empty file. An existing file is replaced. |
 
+### AuditEntry
+
+The `AuditEntry` objects returned by `AuditLog.Read`, `Find`, `Get`, `First` and `Last`.
+
 | Property of `AuditEntry` | Type | Default | Description |
 |---|---|---|---|
 | `Number` | `long` | none | The sequence number of the entry, starting at 1. |
@@ -290,6 +319,8 @@ Events never carry the response text or matched values, so neither does the file
 
 ## Dependency injection
 
+The methods are extension methods on `IServiceCollection` in the static class `OutputGuardServiceCollectionExtensions` (namespace `DataFence.OutputGuard.DependencyInjection`).
+
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
 | AddOutputGuard | this IServiceCollection services | IServiceCollection | ArgumentNullException | Registers one shared OutputGuard with the default options. A registered OutputGuardOptions or IAuditLog is used. |
@@ -301,7 +332,7 @@ Events never carry the response text or matched values, so neither does the file
 |---|---|
 | Decision | Pass, Redacted, Blocked |
 | Severity | Info, Warning, Block |
-| OutputStage | Bounds, PromptLeak, Exfiltration, PiiSecrets, Policy, Json, License |
+| OutputStage | Bounds, PromptLeak, Exfiltration, PiiSecrets, Policy, Json |
 | FindingAction | None, Stripped, Redacted, Blocked |
 | StripOrBlock | Strip, Block |
 | NormalizeOrBlock | Normalize, Block |
@@ -311,6 +342,9 @@ Events never carry the response text or matched values, so neither does the file
 | StringLengthUnit | Utf16CodeUnits, TextElements |
 | MaskStyle | Labeled, Formatted |
 | AuditEventType | Unknown, Decision, Finding |
+| AuditCallerIdMode | Hashed, Raw |
+| AuditLogMode | Append, Create |
+| LicenseStatus | Unlicensed, Trial, Licensed |
 
 ## Rule codes
 
@@ -326,4 +360,5 @@ See the rule code table in the README. Rule codes are never reused or renumbered
 | DataFenceInfo.Copyright | string | The copyright statement. |
 | DataFenceInfo.Runtime | string | The .NET runtime the application runs on. |
 | DataFenceInfo.Description | string | One line that identifies the build. |
+| DataFenceLicense.Status | LicenseStatus | The license status. OutputGuard is a free component and needs no key, so the value is always Licensed. |
 | DataFenceInfo.Report() | string | A text report for support. |

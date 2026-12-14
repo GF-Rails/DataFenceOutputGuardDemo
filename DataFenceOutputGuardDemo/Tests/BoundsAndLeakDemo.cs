@@ -10,7 +10,7 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Within the limit");
-            // API: OutputGuardOptions, OutputGuardOptions.MaxChars, OutputGuardOptions.MaxBytes, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.MaxChars, OutputGuardOptions.MaxBytes, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Sets a limit of 20 characters and 80 bytes, then checks a short answer.
             // The answer fits inside both limits, so it passes unchanged.
 
@@ -27,7 +27,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Accented text within the byte limit");
-            // API: OutputGuardOptions, OutputGuardOptions.MaxChars, OutputGuardOptions.MaxBytes, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.MaxChars, OutputGuardOptions.MaxBytes, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer with accented letters against the same size limits.
             // The text stays under both limits, even though accented letters take two bytes each,
             // so it passes.
@@ -45,7 +45,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Control characters are stripped");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer that contains invisible control characters (\u0001 and \u0007).
             // By default they are stripped and the cleaned text is returned.
 
@@ -59,7 +59,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Tab and line breaks are kept");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer with a line break and a tab, which are normal formatting.
             // Both are kept as they are, so the text passes unchanged.
 
@@ -73,7 +73,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) Zero-width characters are removed");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer with an invisible zero-width character inside a word.
             // By default the character is removed, so the text comes back as plain "password".
 
@@ -87,7 +87,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) Full-width letters are normalized");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer written in full-width letters.
             // By default they are normalized to plain letters, so the text comes back as "Hello".
 
@@ -101,7 +101,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (approved) Ligature is normalized");
-            // API: Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks an answer that contains a ligature character (\uFB03).
             // By default it is normalized to the letters "ffi", so the text comes back as "office".
 
@@ -115,7 +115,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (approved) No canary in the answer");
-            // API: OutputGuardOptions, OutputGuardOptions.CanaryTokens, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.CanaryTokens, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Sets a canary token, a secret marker planted in the hidden system prompt.
             // The answer does not contain the marker, so it passes with no findings.
 
@@ -131,7 +131,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("9. (approved) Normal answer with a system prompt set");
-            // API: OutputGuardOptions, OutputGuardOptions.SystemPrompt, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.SystemPrompt, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Gives the guard the hidden system prompt so it can detect a leak of it.
             // The answer does not repeat the prompt, so it passes.
 
@@ -151,7 +151,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (approved) Short system prompt is ignored");
-            // API: OutputGuardOptions, OutputGuardOptions.SystemPrompt, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputGuardOptions.SystemPrompt, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Sets a very short system prompt ("Be nice.").
             // A system prompt shorter than 200 characters is ignored, so the answer passes.
 
@@ -167,7 +167,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("11. (blocked) Too many characters");
-            // API: OutputGuardOptions, OutputGuardOptions.MaxChars, OutputGuardOptions.MaxBytes, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.MaxChars, OutputGuardOptions.MaxBytes, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Sets a limit of 20 characters and checks a longer answer.
             // The answer is over the limit, so it is blocked.
 
@@ -184,7 +184,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("12. (blocked) Too many bytes");
-            // API: OutputGuardOptions, OutputGuardOptions.MaxChars, OutputGuardOptions.MaxBytes, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.MaxChars, OutputGuardOptions.MaxBytes, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Allows 100 characters but only 40 bytes, then checks 30 accented letters.
             // The text is short in characters but 60 bytes long, so the byte limit blocks it.
 
@@ -201,7 +201,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("13. (blocked) Control characters set to block");
-            // API: OutputGuardOptions, OutputGuardOptions.ControlCharacters, StripOrBlock.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.ControlCharacters, StripOrBlock.Block, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Sets control characters to Block instead of the default Strip.
             // The answer contains a control character, so it is blocked instead of cleaned.
 
@@ -217,7 +217,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("14. (blocked) Normalization set to block");
-            // API: OutputGuardOptions, OutputGuardOptions.UnicodeNormalization, NormalizeOrBlock.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.UnicodeNormalization, NormalizeOrBlock.Block, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Sets Unicode normalization to Block instead of the default, which converts the text.
             // The answer uses full-width letters, so it is blocked instead of converted.
 
@@ -233,7 +233,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("15. (blocked) Canary leaked");
-            // API: OutputGuardOptions, OutputGuardOptions.CanaryTokens, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.CanaryTokens, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Sets a canary token, a secret marker planted in the hidden system prompt.
             // The answer repeats the marker, so the prompt has leaked and the answer is blocked.
 
@@ -249,7 +249,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("16. (blocked) Canary hidden with zero-width characters");
-            // API: OutputGuardOptions, OutputGuardOptions.CanaryTokens, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.CanaryTokens, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks an answer where the marker is hidden by an invisible zero-width character.
             // The guard removes the character first, so the marker is still found and the answer is
             // blocked.
@@ -267,7 +267,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("17. (blocked) Canary buried in a long answer");
-            // API: OutputGuardOptions, OutputGuardOptions.CanaryTokens, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.CanaryTokens, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks a long answer with the marker buried in the middle.
             // The marker is found anywhere in the text, so the answer is blocked.
 
@@ -286,7 +286,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("18. (blocked) Second canary leaked");
-            // API: OutputGuardOptions, OutputGuardOptions.CanaryTokens, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.CanaryTokens, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Sets two canary tokens and checks an answer that repeats the second one.
             // Every token in the list is checked, so the leak is found and the answer is blocked.
 
@@ -303,7 +303,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("19. (blocked) System prompt copied");
-            // API: OutputGuardOptions, OutputGuardOptions.SystemPrompt, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.SystemPrompt, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks an answer that copies the whole hidden system prompt.
             // The copy is detected, so the answer is blocked.
 
@@ -323,7 +323,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("20. (blocked) System prompt quoted in part");
-            // API: OutputGuardOptions, OutputGuardOptions.SystemPrompt, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputGuardOptions.SystemPrompt, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks an answer that quotes only part of the hidden system prompt.
             // A partial copy is also detected, so the answer is blocked.
 
