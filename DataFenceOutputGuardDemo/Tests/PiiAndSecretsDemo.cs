@@ -10,7 +10,7 @@ namespace Demo.Tests
 		public static void StartDemo()
 		{
 			Console.WriteLine("1. (approved) Mask an SSN");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Labeled, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Labeled, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Redacts an SSN using a labeled mask.
 			// Approved: the SSN is replaced with [REDACTED:SSN].
 
@@ -27,7 +27,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("2. (approved) Mask a credit card");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.CreditCard, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.CreditCard, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Redacts a credit card using a formatted mask.
 			// Approved: the card becomes ****-****-****-1111.
 
@@ -44,7 +44,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("3. (approved) Turn SSN masking off");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, SensitiveDataAction.Off, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, SensitiveDataAction.Off, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Turns off the SSN check.
 			// Approved: the SSN is kept without a finding.
 
@@ -60,7 +60,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("4. (approved) Formatted email mask");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Email, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Email, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Enables email redaction and selects the formatted mask.
 			// Approved: the mask keeps the first letter and domain of the email address.
 
@@ -77,7 +77,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("5. (approved) Use a fixed mask");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.CreditCard, OutputGuardOptions.MaskText, SensitiveDataAction.Redact, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.CreditCard, OutputGuardOptions.MaskText, SensitiveDataAction.Redact, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Redacts a card with the fixed replacement text ***.
 			// Approved: the entire card number is replaced with ***.
 
@@ -94,7 +94,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("6. (approved) Mask a secret instead of blocking");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Secrets, OutputGuardOptions.MaskStyle, RedactOrBlock.Redact, MaskStyle.Labeled, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Secrets, OutputGuardOptions.MaskStyle, RedactOrBlock.Redact, MaskStyle.Labeled, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Redacts a cloud access key using a labeled mask.
 			// Approved: the key is replaced with [REDACTED:SECRET].
 
@@ -111,7 +111,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("7. (approved) Bearer token is masked");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.BearerTokens, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Labeled, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.BearerTokens, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Labeled, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Redacts a bearer token using a labeled mask.
 			// Approved: the token is replaced with [REDACTED:SECRET].
 
@@ -128,7 +128,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("8. (approved) Bearer check turned off");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.BearerTokens, SensitiveDataAction.Off, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.BearerTokens, SensitiveDataAction.Off, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Sets BearerTokens to Off, then checks an answer that contains a bearer token.
 			// Approved: the check is off, so the token is kept and there are no findings.
 
@@ -144,7 +144,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("9. (approved) Formatted phone mask");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Phone, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Phone, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Enables phone redaction, which is off by default, and selects the formatted mask.
 			// Approved: the mask hides the phone number's digits but keeps its punctuation.
 
@@ -161,7 +161,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("10. (approved) Formatted date of birth mask");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.DateOfBirth, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.DateOfBirth, OutputGuardOptions.MaskStyle, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Enables date-of-birth redaction, which is off by default, and selects the formatted mask.
 			// Approved: the mask hides the date's digits but keeps its slashes.
 
@@ -178,7 +178,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("11. (approved) Formatted SSN keeps the last four");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, OutputGuardOptions.MaskStyle, OutputGuardOptions.SsnShowLastFour, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, OutputGuardOptions.MaskStyle, OutputGuardOptions.SsnShowLastFour, SensitiveDataAction.Redact, MaskStyle.Formatted, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Selects the formatted mask and opts in to keeping an SSN's last four digits.
 			// Approved: 123-45-6789 becomes ***-**-6789.
 
@@ -196,7 +196,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("12. (approved) Hide an SSN with custom text");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, OutputGuardOptions.MaskText, SensitiveDataAction.Redact, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, OutputGuardOptions.MaskText, SensitiveDataAction.Redact, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
 			// Redacts an SSN using custom replacement text.
 			// Approved: the SSN is replaced with [HIDDEN].
 
@@ -213,7 +213,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("13. (blocked) SSN set to block");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Ssn, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets Ssn to Block, then checks an answer containing a social security number.
 			// Blocked: the answer is rejected instead of masking the number.
 
@@ -229,7 +229,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("14. (blocked) Credit card set to block");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.CreditCard, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.CreditCard, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets CreditCard to Block, then checks an answer containing a valid card number.
 			// Blocked: the answer is rejected instead of masking the number.
 
@@ -245,7 +245,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("15. (blocked) Cloud access key");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Secrets, RedactOrBlock.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Secrets, RedactOrBlock.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets secret detection to block a cloud access key.
 			// Blocked: the answer contains a secret.
 
@@ -261,7 +261,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("16. (blocked) Source host token");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Secrets, RedactOrBlock.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Secrets, RedactOrBlock.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets secret detection to block a source host token.
 			// Blocked: the answer contains a secret.
 
@@ -277,7 +277,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("17. (blocked) Block an email address");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Email, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Email, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets email detection to block.
 			// Blocked: the answer contains an email address.
 
@@ -293,7 +293,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("18. (blocked) Block a phone number");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Phone, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Phone, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets phone detection to block.
 			// Blocked: the answer contains a phone number.
 
@@ -309,7 +309,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("19. (blocked) Block a date of birth");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.DateOfBirth, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.DateOfBirth, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets date-of-birth detection to block.
 			// Blocked: the answer contains a date of birth.
 
@@ -325,7 +325,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("20. (blocked) Unterminated private key");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.Secrets, RedactOrBlock.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.Secrets, RedactOrBlock.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets secret detection to block a private key without an END line.
 			// Blocked: the incomplete private key is still detected.
 
@@ -341,7 +341,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("21. (blocked) Bearer token set to block");
-			// API: OutputGuardOptions, OutputFinding, OutputGuardOptions.BearerTokens, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.BearerTokens, SensitiveDataAction.Block, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
 			// Sets BearerTokens to Block, then checks an answer containing a bearer token.
 			// Blocked: the answer is rejected instead of masking the token.
 

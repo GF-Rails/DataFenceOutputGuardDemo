@@ -11,7 +11,7 @@ namespace Demo.Tests
 		public static void StartDemo()
 		{
 			Console.WriteLine("1. (approved) Valid JSON");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputEvaluationResult.Value, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputEvaluationResult.Value, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks a JSON answer and turns it into a YourTicket object, with the default
 			// settings.
 			// Approved: the JSON is valid and follows the YourTicket class, so it passes and Value
@@ -28,7 +28,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("2. (approved) JSON inside a code fence");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks a JSON answer that is wrapped in a json code fence.
 			// Approved: a correct code fence around the JSON is removed and the JSON passes.
 
@@ -42,7 +42,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("3. (approved) Order that follows the schema");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks an order with a list of notes and a quantity against the rules on the
 			// YourOrder class.
 			// Approved: the notes list has 1 item (limit 3) and the quantity is 1 (limit 1 to 100),
@@ -58,7 +58,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("4. (approved) Within the depth limit");
-			// API: OutputGuardOptions, OutputGuardOptions.MaxJsonDepth, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.MaxJsonDepth, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Sets the deepest accepted nesting to 3 levels, then checks a flat JSON object.
 			// Approved: the object is only 1 level deep, so it is within the limit and passes.
 
@@ -74,7 +74,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("5. (approved) SSN inside a string is masked");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputEvaluationResult.Value, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputEvaluationResult.Value, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks a JSON answer whose title contains a social security number.
 			// Approved: every string value is checked, the number is masked, and the finding shows
 			// where it was (/title).
@@ -90,7 +90,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("6. (approved) SSN written with an escape is masked");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks a title where the dashes of the number are written as JSON escapes (\u002D).
 			// Approved: the escapes are decoded before the check, so the number is still found and
 			// masked.
@@ -105,7 +105,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("7. (approved) SSN in a list is masked");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks an order whose second note contains a social security number.
 			// Approved: the number is masked, and the finding shows the list item where it was
 			// (/notes/1).
@@ -120,7 +120,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("8. (approved) Link in a string is removed");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks an order whose note contains a link, when no host is allowed.
 			// Approved: the host is not allowed and Links is Strip by default, so the link is
 			// removed and the rest stays.
@@ -135,7 +135,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("9. (approved) Profile that follows the schema");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks a profile against the rules on the YourProfile class.
 			// Approved: the name is present, the age is 30 (limit 0 to 120) and the role is user
 			// (allowed), so it passes.
@@ -150,7 +150,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("10. (approved) Unknown property is allowed by default");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks a profile that has an extra property the YourProfile class does not have.
 			// Approved: RejectUnknownProperties is false by default, so the extra property is
 			// allowed and it passes.
@@ -165,7 +165,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("11. (approved) Async version for web servers");
-			// API: EvaluateAsync<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, EvaluateAsync<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.JsonPointer
 			// Checks a JSON answer with the async method, which is meant for web servers.
 			// Approved: it gives the same result as Evaluate, so the valid JSON passes.
 
@@ -179,7 +179,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("12. (blocked) Trailing comma");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks a JSON object that ends with a comma before the closing brace.
 			// Blocked: the JSON is parsed strictly and a trailing comma is not allowed, so the
 			// whole answer is rejected.
@@ -194,7 +194,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("13. (blocked) Duplicate key");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks a JSON object that has the property priority twice.
 			// Blocked: a duplicate property name is not accepted, so the whole answer is rejected.
 
@@ -208,7 +208,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("14. (blocked) Duplicate key hidden by escaping");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks a JSON object where the second priority is written with an escape
 			// (prior\u0069ty).
 			// Blocked: the escape is decoded before the keys are compared, so it is a duplicate and
@@ -224,7 +224,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("15. (blocked) Nested too deep");
-			// API: OutputGuardOptions, OutputGuardOptions.MaxJsonDepth, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.MaxJsonDepth, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Sets the deepest accepted nesting to 3 levels, then checks a JSON object that is 4
 			// levels deep.
 			// Blocked: the nesting is deeper than MaxJsonDepth, so the whole answer is rejected.
@@ -241,7 +241,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("16. (blocked) Secret in a string");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks an order whose customer value is a cloud access key.
 			// Blocked: a secret is blocked by default, so the whole answer is rejected and the
 			// finding shows where (/customer).
@@ -256,7 +256,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("17. (blocked) Priority out of range");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks a ticket with priority 9, when the YourTicket class allows 1 to 5.
 			// Blocked: the number is outside the range on the class, so the whole answer is
 			// rejected (/priority).
@@ -271,7 +271,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("18. (blocked) Too many notes");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks an order with 4 notes, when the YourOrder class allows at most 3.
 			// Blocked: the list is larger than the size on the class, so the whole answer is
 			// rejected (/notes).
@@ -286,7 +286,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("19. (blocked) Required name is missing");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks a profile that has no name, when the YourProfile class requires one.
 			// Blocked: a required property is missing, so the whole answer is rejected (/name).
 
@@ -300,7 +300,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("20. (blocked) Role not allowed");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks a profile with the role root, when the YourProfile class allows only admin and
 			// user.
 			// Blocked: the value is not in the allowed list, so the whole answer is rejected
@@ -316,7 +316,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("21. (blocked) Unknown property rejected on request");
-			// API: OutputGuardOptions, OutputGuardOptions.RejectUnknownProperties, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputGuardOptions, OutputFinding, OutputGuardOptions.RejectUnknownProperties, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Sets RejectUnknownProperties to true, then checks a profile that has an extra
 			// property.
 			// Blocked: the property is not on the YourProfile class and unknown properties are
@@ -334,7 +334,7 @@ namespace Demo.Tests
 			Console.WriteLine();
 
 			Console.WriteLine("22. (blocked) Text before the JSON");
-			// API: Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
+			// API: OutputGuard, OutputFinding, Evaluate<T>, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message, OutputFinding.JsonPointer
 			// Checks an answer that has a sentence in front of the JSON object.
 			// Blocked: the answer does not start with a JSON object or array, so the whole answer
 			// is rejected.

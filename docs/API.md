@@ -219,7 +219,7 @@ The object passed to the `configure` action of `AddSchema<T>`. Each method retur
 | `Range<TProp>` | `Expression<Func<T, TProp>> property`, `double min`, `double max` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The numeric property must be within the range. `TProp` must be a value type. |
 | `StringLength` | `Expression<Func<T, string?>> property`, `int min`, `int max` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The string length must be within the range. |
 | `CollectionSize<TProp>` | `Expression<Func<T, TProp>> property`, `int min`, `int max` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The number of items must be within the range. `TProp` must implement `IEnumerable`. |
-| `AllowedValues<TProp>` | `Expression<Func<T, TProp>> property`, `params TProp[] values` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The value must be one of the listed values. An empty or null `values` array throws. |
+| `AllowedValues<TProp>` | `Expression<Func<T, TProp>> property`, `params TProp[] values` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The value must be one of the listed values. A null `values` array throws; an empty array is accepted and allows no values. |
 
 ## Audit
 
