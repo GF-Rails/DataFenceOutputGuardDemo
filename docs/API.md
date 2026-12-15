@@ -1,4 +1,4 @@
-﻿# DataFence OutputGuard API
+# DataFence OutputGuard API
 
 Copyright (c) 2026 DataFence. All rights reserved.
 
@@ -158,7 +158,7 @@ Set the properties, then pass the object to the `OutputGuard` constructor.
 | Phone | SensitiveDataAction | Off | Phone numbers. |
 | DateOfBirth | SensitiveDataAction | Off | Dates of birth. |
 | Secrets | RedactOrBlock | Block | Known secret formats such as cloud keys, tokens, connection strings and private keys. |
-| BearerTokens | SensitiveDataAction | Redact | Bearer tokens. |
+| BearerTokens | SensitiveDataAction | Redact | HTTP authorization credentials. |
 | MaskFactory | Func&lt;string, string&gt;? | null | Supplies a custom mask by category tag; takes priority over MaskStyle and MaskText. |
 | MaskText | string? | null | Replacement used when no style or factory was explicitly selected; null uses labeled masks. |
 | MaskStyle | MaskStyle | Labeled | Select labeled or formatted masks; an explicitly selected style takes priority over MaskText. |
@@ -213,13 +213,13 @@ Put these on the properties of the class you pass to `Evaluate<T>`. A violation 
 
 The object passed to the `configure` action of `AddSchema<T>`. Each method returns the same `JsonSchemaRules<T>`, so calls can be chained. A violation blocks the response (OUT015).
 
-| Method | Parameters | Return Type | Description |
-|---|---|---|---|
-| `Required<TProp>` | `Expression<Func<T, TProp>> property` | `JsonSchemaRules<T>` | The property must be present and not null. |
-| `Range<TProp>` | `Expression<Func<T, TProp>> property`, `double min`, `double max` | `JsonSchemaRules<T>` | The numeric property must be within the range. `TProp` must be a value type. |
-| `StringLength` | `Expression<Func<T, string?>> property`, `int min`, `int max` | `JsonSchemaRules<T>` | The string length must be within the range. |
-| `CollectionSize<TProp>` | `Expression<Func<T, TProp>> property`, `int min`, `int max` | `JsonSchemaRules<T>` | The number of items must be within the range. `TProp` must be a collection. |
-| `AllowedValues<TProp>` | `Expression<Func<T, TProp>> property`, `params TProp[] values` | `JsonSchemaRules<T>` | The value must be one of the listed values. |
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| `Required<TProp>` | `Expression<Func<T, TProp>> property` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The property must be present and not null. `property` must select a property or field. |
+| `Range<TProp>` | `Expression<Func<T, TProp>> property`, `double min`, `double max` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The numeric property must be within the range. `TProp` must be a value type. |
+| `StringLength` | `Expression<Func<T, string?>> property`, `int min`, `int max` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The string length must be within the range. |
+| `CollectionSize<TProp>` | `Expression<Func<T, TProp>> property`, `int min`, `int max` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The number of items must be within the range. `TProp` must implement `IEnumerable`. |
+| `AllowedValues<TProp>` | `Expression<Func<T, TProp>> property`, `params TProp[] values` | `JsonSchemaRules<T>` | `ArgumentNullException`, `ArgumentException` | The value must be one of the listed values. An empty or null `values` array throws. |
 
 ## Audit
 
@@ -326,13 +326,44 @@ The methods are extension methods on `IServiceCollection` in the static class `O
 | AddOutputGuard | this IServiceCollection services | IServiceCollection | ArgumentNullException | Registers one shared OutputGuard with the default options. A registered OutputGuardOptions or IAuditLog is used. |
 | AddOutputGuard | this IServiceCollection services, Action&lt;OutputGuardOptions&gt;? configure | IServiceCollection | ArgumentNullException | Same, and runs the configure action once, the first time the options are requested. |
 
+## Constructors and remaining public methods
+
+Public constructors and convenience methods that are not listed in the earlier sections are listed separately here.
+
+| Type / Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| `OutputGuardOptions` (constructor) | none | n/a | none | Creates an options object with the documented defaults. |
+| `OutputFinding` (constructor) | `string ruleCode`, `OutputStage stage`, `Severity severity`, `string message`, `FindingAction action`, `int offset = -1`, `int length = 0`, `string? jsonPointer = null`, `string? maskedPreview = null`, `string? matchSha256 = null` | n/a | none | Creates a finding. It never carries the matched value. |
+| `AuditEntry` (constructor) | `long Number`, `DateTimeOffset TimeUtc`, `string Component`, `string Type`, `string CallerId`, `string CorrelationId`, `double DurationMs`, `string TenantId`, `IReadOnlyList<string> RuleIds`, `IReadOnlyDictionary<string, string> Details`, `string? Message` | n/a | none | Creates one audit entry returned from the file log. |
+| `OutputGuardLicenseException` (constructor) | `string message` | n/a | none | Creates the exception and sets `Code` to `OUTL001`. |
+| `OutputRangeAttribute` (constructor) | `double min`, `double max` | n/a | none | Limits a numeric property to the inclusive range. |
+| `OutputStringLengthAttribute` (constructor) | `int min`, `int max` | n/a | none | Limits a string property's length to the inclusive range. |
+| `OutputCollectionSizeAttribute` (constructor) | `int min`, `int max` | n/a | none | Limits a collection property's item count to the inclusive range. |
+| `OutputAllowedValuesAttribute` (constructor) | `params object?[] values` | n/a | none | Lists values accepted for a property or field. |
+| `AuditEntry.ToString` | none | `string` | none | Returns the entry as one readable line. |
+| `AuditCallerId.Format` | `string callerId`, `AuditCallerIdMode mode`, `string? key = null` | `string` | none | Returns raw caller ID text in `Raw` mode. In `Hashed` mode it returns HMAC-SHA256 hex with `key`, or plain SHA-256 hex without it. |
+| `OutputGuardOptions.AddSchema<T>` | `Action<JsonSchemaRules<T>> configure` | `void` | `ArgumentNullException` | Installs fluent schema rules for top-level properties of `T`. |
+| `OutputGuardOptions.GetPiiBehavior` | `PiiCategory category` | `SensitiveDataAction` | none | Returns the configured behavior for a PII category. Unrecognized category values return `Off`. |
+| `IAuditLog.Write` | `AuditEvent auditEvent` | `void` | implementation-defined | Synchronous audit sink method. Exceptions are handled by `AuditErrorHandler` and do not change the decision. |
+| `IAuditLog.WriteAsync` | `AuditEvent auditEvent`, `CancellationToken cancellationToken = default` | `ValueTask` | implementation-defined | Asynchronous audit sink method. The default implementation calls `Write`. |
+| `DelegateAuditLog` (constructor) | `Action<AuditEvent> write`, `Func<AuditEvent, CancellationToken, ValueTask>? writeAsync = null` | n/a | `ArgumentNullException` | Creates an audit sink backed by delegates. |
+| `DelegateAuditLog.Write` | `AuditEvent auditEvent` | `void` | delegate exception | Sends the event to the synchronous delegate. |
+| `DelegateAuditLog.WriteAsync` | `AuditEvent auditEvent`, `CancellationToken cancellationToken = default` | `ValueTask` | delegate exception | Sends the event to the asynchronous delegate when present; otherwise calls the synchronous delegate. |
+| `NullAuditLog.Write` | `AuditEvent auditEvent` | `void` | none | Discards the event. |
+| `DataFenceUser.Create` | `string? userId = null`, `string? tenantId = null`, `IEnumerable<string>? roles = null` | `ClaimsPrincipal` | none | Creates an anonymous principal for a blank user ID, or a signed-in principal with name, name identifier, optional tenant and role claims. |
+| `DataFenceInfo.Report` | none | `string` | none | Returns product, version, company, copyright, runtime, license and loaded-library support information. |
+| `DataFenceLicense.Tag` | `string message` | `string` | none | Returns `message` unchanged. |
+| `DataFenceLicense.TryActivate` | `string licenseKey`, `out string message` | `bool` | none | No-op activation for the free component. Always returns `true` and writes a no-key-needed message. |
+| `DataFenceLicense.TryDeactivate` | `string licenseKey`, `out string message` | `bool` | none | No-op deactivation for the free component. Always returns `true` and writes a no-key-needed message. |
+| `DataFenceLicense.TryDeactivate` | `out string message` | `bool` | none | Parameterless deactivation overload for the free component. Always returns `true` and writes a no-key-needed message. |
+
 ## Enums
 
 | Enum | Values |
 |---|---|
 | Decision | Pass, Redacted, Blocked |
 | Severity | Info, Warning, Block |
-| OutputStage | Bounds, PromptLeak, Exfiltration, PiiSecrets, Policy, Json |
+| OutputStage | Bounds, PromptLeak, Exfiltration, PiiSecrets, Policy, Json, License |
 | FindingAction | None, Stripped, Redacted, Blocked |
 | StripOrBlock | Strip, Block |
 | NormalizeOrBlock | Normalize, Block |
@@ -341,6 +372,7 @@ The methods are extension methods on `IServiceCollection` in the static class `O
 | SensitiveDataAction | Redact, Block, Off |
 | StringLengthUnit | Utf16CodeUnits, TextElements |
 | MaskStyle | Labeled, Formatted |
+| PiiCategory | None, Ssn, CreditCard, Email, Phone, DateOfBirth, Default, All |
 | AuditEventType | Unknown, Decision, Finding |
 | AuditCallerIdMode | Hashed, Raw |
 | AuditLogMode | Append, Create |
@@ -360,5 +392,18 @@ See the rule code table in the README. Rule codes are never reused or renumbered
 | DataFenceInfo.Copyright | string | The copyright statement. |
 | DataFenceInfo.Runtime | string | The .NET runtime the application runs on. |
 | DataFenceInfo.Description | string | One line that identifies the build. |
-| DataFenceLicense.Status | LicenseStatus | The license status. OutputGuard is a free component and needs no key, so the value is always Licensed. |
 | DataFenceInfo.Report() | string | A text report for support. |
+| DataFenceLicense.Status | LicenseStatus | The license status. Always `Licensed`. |
+| DataFenceLicense.IsLicensed | bool | Always `true`. |
+| DataFenceLicense.LicenseSummary | string? | Always `null`; the free component has no license key. |
+| DataFenceLicense.TrialNotice | string? | Always `null`; the free component has no trial. |
+
+## OutputGuardDefaults
+
+| Constant | Type | Value |
+|---|---|---|
+| `MaxChars` | `int` | `100000` |
+| `MaxBytes` | `int` | `400000` |
+| `MaxJsonDepth` | `int` | `32` |
+| `RegexTimeout` | `TimeSpan` | `250 milliseconds` |
+| `PolicyTimeout` | `TimeSpan` | `2 seconds` |

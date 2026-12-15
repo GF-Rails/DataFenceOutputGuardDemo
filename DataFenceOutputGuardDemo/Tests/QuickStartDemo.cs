@@ -12,7 +12,7 @@ namespace Demo.Tests
             var guard = new OutputGuard();
 
             Console.WriteLine("1. (approved) A clean answer passes unchanged");
-            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
+            // API: OutputFinding, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action
             // Checks a normal answer with the default settings.
             // Approved: nothing is detected, so the answer passes unchanged and has no findings.
 
@@ -24,7 +24,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (blocked) An API key in the answer blocks the whole answer");
-            // API: OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
+            // API: OutputFinding, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Action, OutputFinding.Message
             // Checks an answer that contains an API key with the default settings.
             // Blocked: a secret is blocked by default, so the whole answer is rejected.
 

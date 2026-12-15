@@ -11,7 +11,7 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Automatically writes to the audit file");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.RuleIds, AuditEntry.Message, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.RuleIds, AuditEntry.Message
             // Checks an answer with an SSN on a guard with an audit log, then reads the log.
             // It is masked, and the log has one entry for the finding and one for the decision.
 
@@ -28,7 +28,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) The log records which user made the request");
-            // API: OutputGuardOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, OutputGuardOptions.AuditLog, OutputContext.UserId, AuditLogMode.Create, AuditLog.Read, AuditEntry.CallerId, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputContext, OutputGuardOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, OutputGuardOptions.AuditLog, OutputContext.UserId, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId
             // Checks a clean answer for alice with the caller written as it is, then reads the log.
             // It is approved, and every entry names alice as the caller.
 
@@ -48,7 +48,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Write adds your own note to the log");
-            // API: AuditLogMode.Create, AuditLog.Write, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
+            // API: AuditLog, AuditLogMode.Create, AuditLog.Write, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
             // Writes a note of your own to the log, then reads the log.
             // The note is an entry in the log, next to the entries OutputGuard writes.
 
@@ -60,7 +60,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Read with an event type returns only that type");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEventType.Finding, AuditEntry.Number, AuditEntry.Type, AuditEntry.RuleIds, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, AuditLog.Read, AuditEventType.Finding, AuditEntry.Number, AuditEntry.Type, AuditEntry.RuleIds
             // Checks an answer with an SSN, then reads only the finding entries.
             // Only one entry is shown, because the decision entry has a different type.
 
@@ -77,7 +77,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) Find returns the entries that mention a text");
-            // API: OutputGuardOptions.AuditLog, OutputContext.CorrelationId, AuditLogMode.Create, AuditLog.Find, AuditEntry.Number, AuditEntry.Type, AuditEntry.CorrelationId, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputContext, OutputGuardOptions.AuditLog, OutputContext.CorrelationId, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, AuditLog.Find, AuditEntry.Number, AuditEntry.Type, AuditEntry.CorrelationId
             // Checks two answers with different correlation ids, then finds the entries of one.
             // Only the entries of request-2 are shown.
 
@@ -98,7 +98,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) Get returns the entry with the number you give");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Get, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, AuditLog.Get, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
             // Checks an answer with an SSN, then gets entry number 2 from the log.
             // Entries are numbered from 1, so only that one entry is shown.
 
@@ -115,7 +115,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (approved) First and Last return the oldest and newest");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.First, AuditLog.Last, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, AuditLog.First, AuditLog.Last, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
             // Checks an answer with an SSN, then reads the first and the last entry of the log.
             // The first entry is the oldest in the log, and the last entry is the newest.
 
@@ -134,7 +134,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (approved) Count returns the number of entries in the log");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Count, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, AuditLog.Count
             // Checks an answer with an SSN, then counts the entries in the log.
             // The count is 2: one entry for the finding and one for the decision.
 
@@ -150,7 +150,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("9. (approved) Append mode adds to the end of an existing log");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLogMode.Append, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLogMode.Append, Evaluate, OutputEvaluationResult.Decision, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
             // Checks an answer, then opens the same file in Append mode and checks it again.
             // The new entries are added after the old ones, and the numbering carries on.
 
@@ -171,7 +171,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (approved) A tamper-evident log is verified and passes");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Verify, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, AuditLog.Verify
             // Checks an answer on a log created with tamperEvident: true, then verifies it.
             // Verify returns True because no line was changed.
 
@@ -186,7 +186,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("11. (blocked) A cloud key is blocked and the log names the rule");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEventType.Finding, AuditEntry.Number, AuditEntry.RuleIds, OutputEvaluationResult.Decision, OutputEvaluationResult.Findings, OutputFinding.Message, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputFinding, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message, AuditLog.Read, AuditEventType.Finding, AuditEntry.Number, AuditEntry.RuleIds
             // Checks an answer that contains a cloud key, then reads the finding entries.
             // It is blocked because Secrets is Block by default, and the entry lists the rule.
 
@@ -204,7 +204,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("12. (blocked) A failing audit log never changes the decision");
-            // API: OutputGuardOptions.AuditLog, OutputGuardOptions.AuditErrorHandler, DelegateAuditLog.DelegateAuditLog, OutputEvaluationResult.Decision, OutputEvaluationResult.Findings, OutputFinding.Message, OutputGuard.Evaluate
+            // API: OutputGuardOptions, DelegateAuditLog, OutputFinding, OutputGuardOptions.AuditLog, OutputGuardOptions.AuditErrorHandler, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
             // Sets an audit log that throws and an error handler that counts the errors.
             // Blocked: a failing audit log never changes the decision, so it is still rejected.
 
@@ -222,7 +222,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("13. (blocked) An edited line of the tamper-evident log is reported");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Verify, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, AuditLog.Verify
             // Checks an answer on a tamper-evident log, edits one line of the file, then verifies.
             // Verify returns False because a line was changed.
 
@@ -238,7 +238,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("14. (blocked) A deleted line of the tamper-evident log is reported");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Verify, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, AuditLog.Verify
             // Checks an answer on a tamper-evident log, deletes its first line, then verifies it.
             // Verify returns False because a line is missing.
 
@@ -254,7 +254,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("15. (blocked) Swapped lines of the tamper-evident log are reported");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Verify, OutputGuard.Evaluate
+            // API: AuditLog, OutputGuardOptions, OutputGuardOptions.AuditLog, AuditLogMode.Create, Evaluate, OutputEvaluationResult.Decision, AuditLog.Verify
             // Checks an answer on a tamper-evident log, swaps its first two lines, then verifies.
             // Verify returns False because the lines are out of order.
 

@@ -12,7 +12,7 @@ namespace Demo.Tests
             var guard = new OutputGuard();
 
             Console.WriteLine("1. (approved) An anonymous user receives a clean answer");
-            // API: DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // API: DataFenceUser, OutputContext, OutputFinding, DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
             // Creates a user without a user id and converts it to a context.
             // Approved: the answer has no finding, so it passes. The UserId is empty.
 
@@ -28,7 +28,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) A signed-in user created with DataFenceUser");
-            // API: DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // API: DataFenceUser, OutputContext, OutputFinding, DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
             // Creates the signed-in user from a plain user id, without a ClaimsPrincipal.
             // Approved: the answer has no finding, so it passes. The UserId is bob.
 
@@ -44,7 +44,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) A signed-in user from a ClaimsPrincipal");
-            // API: OutputContext.FromPrincipal, OutputContext.UserId, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // API: OutputContext, OutputFinding, OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
             // Converts the ClaimsPrincipal of your application, such as HttpContext.User.
             // Approved: the answer has no finding, so it passes. The UserId is taken from the user.
 
@@ -60,7 +60,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) A user with a tenant and roles");
-            // API: DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // API: DataFenceUser, OutputContext, OutputFinding, DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
             // Creates a user with a tenant and a role. The context keeps only the user id.
             // Approved: the answer has no finding, so it passes. The UserId is still bob.
 
@@ -77,7 +77,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) The audit log stores the user as a hash");
-            // API: OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId, DataFenceUser.Create, OutputContext.FromPrincipal, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // API: AuditLog, OutputGuardOptions, DataFenceUser, OutputContext, OutputFinding, OutputGuardOptions.AuditLog, AuditLogMode.Create, DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId
             // Checks a clean answer for bob, then reads the log.
             // Approved: the entries name the caller as a hash, not as bob.
 
@@ -98,7 +98,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) The audit log stores the user id as it is");
-            // API: OutputGuardOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, OutputGuardOptions.AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId, DataFenceUser.Create, OutputContext.FromPrincipal, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // API: AuditLog, OutputGuardOptions, DataFenceUser, OutputContext, OutputFinding, OutputGuardOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, OutputGuardOptions.AuditLog, AuditLogMode.Create, DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId
             // Sets the caller mode to Raw, checks a clean answer for bob, then reads the log.
             // Approved: the entries name bob as the caller.
 
@@ -120,7 +120,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) A social security number is blocked for a signed-in user");
-            // API: OutputGuardOptions.Ssn, DataFenceUser.Create, OutputContext.FromPrincipal, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // API: OutputGuardOptions, DataFenceUser, OutputContext, OutputFinding, OutputGuardOptions.Ssn, SensitiveDataAction.Block, DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
             // Sets the Ssn option to Block and converts the signed-in user to a context.
             // Blocked: the answer contains a social security number and Ssn is set to Block.
 
@@ -138,7 +138,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) An anonymous user, the answer contains a secret");
-            // API: DataFenceUser.Create, OutputContext.FromPrincipal, OutputGuard.Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // API: DataFenceUser, OutputContext, OutputFinding, DataFenceUser.Create, OutputContext.FromPrincipal, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
             // Converts an anonymous user to a context and checks an answer that contains a key.
             // Blocked: Secrets is Block by default, so not being signed in changes nothing.
 
