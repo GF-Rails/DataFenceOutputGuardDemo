@@ -6,7 +6,7 @@ Non-streaming.
 
 OutputGuard is a free component. No license key, trial or activation is needed. See also DataFence RagGuard, Guardrails and AgentShield at DataFenceComponents.com.
 
-Targets: .NET 8 and .NET 10. Namespace: `DataFence.OutputGuard`. Dependency injection: `DataFence.OutputGuard.DependencyInjection`.
+Targets: .NET 8 and .NET 10. Namespace: `DataFence.OutputGuard`. The DI extension remains in `DataFence.OutputGuard.DependencyInjection` and is included in `DataFence.OutputGuard.dll`.
 
 ## Quick start
 
@@ -28,6 +28,19 @@ Dependency injection:
 ```csharp
 services.AddOutputGuard(o => o.AllowedHosts.Add("docs.example.com"));
 ```
+
+The `AddOutputGuard` helpers are part of `DataFence.OutputGuard.dll`; there is no separate DI DLL. NuGet restores the required `Microsoft.Extensions.DependencyInjection.Abstractions` dependency. The Microsoft assembly is not bundled with OutputGuard.
+
+For direct-DLL users, if the host does not already provide the abstractions assembly, add the package version matching the target framework:
+
+| Target framework | Package | Version |
+|---|---|---|
+| .NET 8 | `Microsoft.Extensions.DependencyInjection.Abstractions` | 8.0.2 |
+| .NET 10 | `Microsoft.Extensions.DependencyInjection.Abstractions` | 10.0.12 |
+
+Install the matching package with `dotnet add package Microsoft.Extensions.DependencyInjection.Abstractions --version 8.0.2` for .NET 8 or `dotnet add package Microsoft.Extensions.DependencyInjection.Abstractions --version 10.0.12` for .NET 10.
+
+When upgrading from a release with a separate DI DLL, rebuild against the new release and remove any manual reference to `DataFence.OutputGuard.DependencyInjection.dll`. The `using DataFence.OutputGuard.DependencyInjection;` statement remains valid.
 
 A bad response never throws. It returns `Decision.Blocked`. One instance is safe for concurrent use.
 
@@ -132,4 +145,4 @@ The chain reduces risk but is not immutable or tamper-proof. `Verify` checks the
 
 You can also read the log back with `AuditLog` itself: `Read()` returns every entry, `Read(type)` the entries of one type, `Find("text")` the entries that mention a text, `Get(number)` one entry, `First(count)` and `Last(count)` the oldest and newest entries, and `Count()` the number of entries. `Write("note")` adds a note of your own. `AuditLogMode.Append` continues an existing file and `AuditLogMode.Create` starts a new one.
 
-Release version: 1.1.6
+Release version: 1.1.7

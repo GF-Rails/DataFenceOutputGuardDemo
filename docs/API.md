@@ -4,7 +4,7 @@ Copyright (c) 2026 DataFence. All rights reserved.
 
 OutputGuard inspects a raw model response (plain text or JSON) after the model answers and before it is shown to a user or parsed into C# objects. It detects known patterns and reduces risk. It is deterministic and rule based, with no network calls during evaluation.
 
-All public types are in the namespace `DataFence.OutputGuard`. The dependency injection helper is in `DataFence.OutputGuard.DependencyInjection`.
+Core public types are in the namespace `DataFence.OutputGuard`. The DI extension remains in `DataFence.OutputGuard.DependencyInjection`, but is compiled into `DataFence.OutputGuard.dll`.
 
 ## Options are fixed at construction
 
@@ -332,7 +332,9 @@ OutputGuard-generated events do not carry response text or matched values. Calle
 
 ## Dependency injection
 
-The methods are extension methods on `IServiceCollection` in the static class `OutputGuardServiceCollectionExtensions` (namespace `DataFence.OutputGuard.DependencyInjection`).
+The methods are extension methods on `IServiceCollection` in the static class `OutputGuardServiceCollectionExtensions` (namespace `DataFence.OutputGuard.DependencyInjection`). They are included in `DataFence.OutputGuard.dll`; a separate DI DLL is no longer distributed. NuGet declares the Microsoft abstractions dependency for the selected target framework, but does not bundle Microsoft assemblies.
+
+Direct-DLL users whose host does not already provide `Microsoft.Extensions.DependencyInjection.Abstractions` should run `dotnet add package Microsoft.Extensions.DependencyInjection.Abstractions --version 8.0.2` for .NET 8 or `dotnet add package Microsoft.Extensions.DependencyInjection.Abstractions --version 10.0.12` for .NET 10. When upgrading from a release with a separate DI DLL, rebuild against the new release and remove the manual reference to `DataFence.OutputGuard.DependencyInjection.dll`; the namespace and extension method names remain unchanged.
 
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|

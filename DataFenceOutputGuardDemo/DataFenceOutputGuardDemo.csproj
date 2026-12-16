@@ -7,7 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
 	<Reference Include="DataFence.OutputGuard"><HintPath>..\DLL\net8.0\DataFence.OutputGuard.dll</HintPath></Reference>
-	<Reference Include="DataFence.OutputGuard.DependencyInjection"><HintPath>..\DLL\net8.0\DataFence.OutputGuard.DependencyInjection.dll</HintPath></Reference>
 	<PackageReference Include="System.Management" Version="10.0.13" />
 	<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
   </ItemGroup>
