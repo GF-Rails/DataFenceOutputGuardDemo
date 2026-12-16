@@ -95,13 +95,21 @@ Rule codes are never reused or renumbered once released.
 
 ## Privacy of results
 
-Findings and audit events never carry the matched text. They carry the rule code, offsets, a JSON Pointer (JSON input only), a masked preview and a SHA-256 hash.
+Guard-generated findings and audit events do not carry the matched text. Findings can include a rule code, offsets, a JSON Pointer, a masked preview and a SHA-256 hash. Finding audit events include the rule code, offsets, JSON Pointer and hash where applicable, but not the masked preview.
 
 See [docs/API.md](docs/API.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Users and the tamper-evident audit log
 
-OutputGuard does not store or register users. Pass the signed-in user in the `OutputContext`. If you already have a ClaimsPrincipal (for example `HttpContext.User` in ASP.NET Core), use `OutputContext.FromPrincipal`:
+OutputGuard does not store or register users. Pass a `ClaimsPrincipal` directly (for example `HttpContext.User` in ASP.NET Core):
+
+```csharp
+using DataFence.OutputGuard;
+
+var result = guard.Evaluate(text, HttpContext.User);
+```
+
+The same works with `EvaluateAsync`, `Evaluate<T>`, `EvaluateAsync<T>`, `EvaluateJson<T>` and `EvaluateJsonAsync<T>`, including the JSON type-info variants. For a correlation id or other request details, use an `OutputContext` instead:
 
 ```csharp
 var context = OutputContext.FromPrincipal(HttpContext.User, correlationId);
@@ -115,11 +123,13 @@ The user id comes from the name identifier claim (or the name). An anonymous pri
 ```csharp
 var log = new AuditLog("audit.log", AuditLogMode.Create, tamperEvident: true);
 var options = new OutputGuardOptions { AuditLog = log };
+var guard = new OutputGuard(options);
+var result = guard.Evaluate("A clean answer.");
 bool intact = log.Verify();
 ```
 
-It is tamper-evident, not immutable or tamper-proof, and it reduces risk. Events never carry the response text or matched values.
+The chain reduces risk but is not immutable or tamper-proof. `Verify` checks the remaining chain; it cannot detect removal of the final entries without an independently stored checkpoint, and a person able to rewrite an unencrypted log can recompute its unkeyed hashes. Guard-generated events do not carry the response text or matched values.
 
 You can also read the log back with `AuditLog` itself: `Read()` returns every entry, `Read(type)` the entries of one type, `Find("text")` the entries that mention a text, `Get(number)` one entry, `First(count)` and `Last(count)` the oldest and newest entries, and `Count()` the number of entries. `Write("note")` adds a note of your own. `AuditLogMode.Append` continues an existing file and `AuditLogMode.Create` starts a new one.
 
-Release version: 1.1.5
+Release version: 1.1.6

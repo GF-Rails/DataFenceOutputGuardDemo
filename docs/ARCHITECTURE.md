@@ -10,7 +10,7 @@ Copyright (c) 2026 DataFence. All rights reserved.
 - `OutputGuard` is independent of the RagGuard, Guardrails and AgentShield components.
 - `OutputGuardOptions` are validated and copied into an internal guard copy at construction. Later changes to the source options object have no effect.
 - `OutputGuard` is safe for concurrent evaluation and stores no per-request mutable state.
-- Internal evaluation failures, regex timeouts, policy failures and cancellation where applicable fail closed with `Decision.Blocked`.
+- Internal evaluation failures, regex timeouts and policy failures fail closed with `Decision.Blocked`. Caller cancellation can instead propagate `OperationCanceledException` from asynchronous evaluation.
 
 ## Projects
 
@@ -32,13 +32,13 @@ Copyright (c) 2026 DataFence. All rights reserved.
 | 5 Policy | Optional synchronous or asynchronous application callback, evaluated against sanitized text with a timeout. |
 | 6 Audit | One finding event per finding and one final decision event. Raw and matched text is not included. |
 
-Text edits are applied in a text-order pass. The result is rescanned so a later edit cannot leave a half-rewritten link or known pattern behind.
+The active-content and link scanner and the personal-data and secrets scanner each rescan their own edits, within bounded passes. Later stages do not rerun earlier stages.
 
 ## JSON pipeline
 
-JSON evaluation first applies bounds, then validates the optional code-fence envelope and strict JSON parse. Duplicate property names are rejected. Every object name and string value is recursively passed through the text stages, with JSON Pointers attached to findings. Schema attributes or `AddSchema<T>` rules are checked, an optional policy runs on the sanitized JSON, and deserialization occurs only when the final response is allowed.
+JSON evaluation first applies bounds, then validates the optional code-fence envelope and strict JSON parse. Duplicate property names are rejected. Every object name and string value is recursively passed through the text stages, with JSON Pointers attached to findings. For a top-level object, `AddSchema<T>` rules are checked; attribute-based rules are also checked when no `JsonTypeInfo<T>` is supplied. An optional policy runs on the sanitized JSON, and deserialization occurs only when the final response is allowed.
 
-Unknown properties can optionally be rejected using reflection or supplied `JsonTypeInfo<T>` metadata. The reflection path uses the options' `JsonSerializerOptions`; the supplied type-info path supports trimming and AOT scenarios.
+Unknown properties can optionally be rejected using reflection or supplied `JsonTypeInfo<T>` metadata. The reflection path uses the options' `JsonSerializerOptions`; the supplied type-info path supports trimming and AOT scenarios. Use `AddSchema<T>` for schema rules with the type-info overloads, which do not inspect schema attributes.
 
 ## Policy execution
 
@@ -46,15 +46,15 @@ The synchronous policy runs on a pool thread and is bounded by `PolicyTimeout`. 
 
 ## Results and privacy
 
-`OutputEvaluationResult` contains the overall decision, sanitized text, findings, rule codes and elapsed time. JSON results additionally contain the deserialized value. Blocked responses have no sanitized text or deserialized value.
+`OutputEvaluationResult` contains the overall decision, sanitized text, findings, rule codes and elapsed time. JSON results additionally contain the deserialized value. Blocked responses have null sanitized text and `default(T)` for the value, which is not null for non-nullable value types.
 
-Findings and audit events never carry matched text or the raw response. They carry rule codes, offsets, JSON Pointers, a masked preview and a SHA-256 hash where applicable. Audit decision events include the response length and response SHA-256.
+Guard-generated findings and audit events do not carry matched text or the raw response. Findings can include rule codes, offsets, JSON Pointers, masked previews and SHA-256 hashes. Finding audit events include codes, offsets, JSON Pointers and hashes where applicable, but not masked previews. Audit decision events include the response length and response SHA-256.
 
 ## Auditing
 
 The default sink is `NullAuditLog`. A custom `IAuditLog` receives finding and decision events. Its exceptions are reported through `AuditErrorHandler` and never change the evaluation decision.
 
-`AuditLog` writes thread-safe JSON-lines entries. It can continue an existing append log, replace a file in create mode, chain hashes in tamper-evident mode and encrypt lines with a 32-byte AES-GCM key. Tamper-evident mode detects edited, deleted or reordered lines, but is not immutable or tamper-proof.
+`AuditLog` writes thread-safe JSON-lines entries. It can continue an existing append log, delete an existing file in create mode, chain hashes in tamper-evident mode and encrypt lines with a 32-byte AES-GCM key. Verification checks the remaining chain, but cannot detect removal of the final entries without an independently stored checkpoint. The unkeyed hash chain is not immutable or tamper-proof: someone able to rewrite an unencrypted log can recompute it.
 
 ## Users
 

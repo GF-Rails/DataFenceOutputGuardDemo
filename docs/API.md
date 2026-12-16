@@ -25,7 +25,7 @@ One instance is safe for concurrent use. A bad response never throws. It returns
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| Options | OutputGuardOptions | the validated copy | The settings in use. |
+| Options | OutputGuardOptions | validated copy | A copy for inspection. Changing it does not affect the guard. |
 
 ### Methods
 
@@ -40,6 +40,10 @@ One instance is safe for concurrent use. A bad response never throws. It returns
 | EvaluateJsonAsync&lt;T&gt; | string rawJson, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&lt;T&gt;&gt; | ArgumentNullException, OperationCanceledException | Asynchronous version of `EvaluateJson&lt;T&gt;`. |
 | EvaluateJsonAsync&lt;T&gt; | string rawJson, JsonTypeInfo&lt;T&gt; typeInfo, OutputContext? context = null, CancellationToken cancellationToken = default | Task&lt;OutputEvaluationResult&lt;T&gt;&gt; | ArgumentNullException, OperationCanceledException | Asynchronous version with type info. |
 
+### ClaimsPrincipal extensions
+
+Import `DataFence.OutputGuard` to pass a `ClaimsPrincipal? user` directly in place of `OutputContext` to each method above, including the `JsonTypeInfo<T>` variants (place `user` after `typeInfo`). These are extension methods; existing context calls and untyped null context arguments retain their existing resolution. Async variants accept `CancellationToken cancellationToken = default` after the user. A typed null or anonymous principal is anonymous. The extensions use `OutputContext.FromPrincipal`; use an explicit context to supply a correlation id, session id or properties.
+
 The stages run in this order: bounds and normalization, prompt and canary leak, links and active content, personal data and secrets, your optional policy, audit. A block stops the pipeline after the current stage. Timeouts and internal errors fail closed.
 
 ## Results
@@ -52,7 +56,7 @@ The stages run in this order: bounds and normalization, prompt and canary leak, 
 | IsAllowed | bool | none | True when the decision is not Blocked. |
 | SanitizedText | string? | none | The cleaned text. Null when the response is blocked. |
 | Findings | IReadOnlyList&lt;OutputFinding&gt; | none | Every rule match. |
-| RuleCodes | IReadOnlyList&lt;string&gt; | none | The distinct rule codes, in order. |
+| RuleCodes | IReadOnlyList&lt;string&gt; | none | The distinct rule codes, sorted in ordinal order. |
 | PolicyModified | bool | false | True when your policy replaced text. |
 | CorrelationId | string | generated | Identifies the call. Taken from the context when set. |
 | Elapsed | TimeSpan | none | Time spent evaluating. |
@@ -63,23 +67,23 @@ Inherits everything from `OutputEvaluationResult`.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| Value | T? | null | The deserialized value. Null whenever the response is blocked. |
+| Value | T? | default(T) | The deserialized value. When blocked, it is `default(T)`: null for reference and nullable types, or the default value for a non-nullable value type. |
 
 ### OutputFinding
 
-A finding never carries the matched value, only offsets, a masked preview and a SHA-256 hash.
+Findings produced by OutputGuard do not include matched values. They report the rule and location, and may include a generic message, JSON Pointer, masked preview and SHA-256 hash. Caller-created findings can contain caller-supplied values.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
 | RuleCode | string | none | The rule code, for example OUT007. |
 | Stage | OutputStage | none | The pipeline stage that produced the finding. |
 | Severity | Severity | none | Info, Warning or Block. |
-| Message | string | none | A generic message. It never contains matched content. |
+| Message | string | none | A generic message for findings produced by OutputGuard; caller-created findings can supply arbitrary text. |
 | Action | FindingAction | none | None, Stripped, Redacted or Blocked. |
 | Offset | int | -1 | The offset in the normalized text, or -1 when it does not apply. |
 | Length | int | 0 | The length of the match. |
 | JsonPointer | string? | null | The JSON Pointer of the string value. Set only for JSON input. |
-| MaskedPreview | string? | null | A partial preview such as ****-1234. Never the full value. |
+| MaskedPreview | string? | null | For findings produced by OutputGuard, a partial masked preview such as ****-1234. Caller-created values are unrestricted. |
 | MatchSha256 | string? | null | The hex SHA-256 of the matched value. |
 
 ### OutputContext
@@ -89,8 +93,8 @@ Caller details for one evaluation.
 | Property | Type | Default | Description |
 |---|---|---|---|
 | CorrelationId | string? | null | Ties the evaluation to your own request id. |
-| UserId | string? | null | Used for audit only. It is hashed in audit events. |
-| SessionId | string? | null | Your session id. |
+| UserId | string? | null | Available to your policy and used for audit caller identification. Hashed in audit events by default, or written as-is when `AuditCallerIdMode` is `Raw`. |
+| SessionId | string? | null | Your session id, available to your policy. It is not included in OutputGuard-generated audit events. |
 | Properties | IReadOnlyDictionary&lt;string, string&gt;? | null | Extra values for your policy. |
 | Text | string | empty | The sanitized text. Read-only, filled before your policy runs. |
 | Findings | IReadOnlyList&lt;OutputFinding&gt; | empty | The findings so far. Read-only, filled before your policy runs. |
@@ -179,7 +183,7 @@ Set the properties, then pass the object to the `OutputGuard` constructor.
 | MaxJsonDepth | int | 32 | Deepest accepted nesting. |
 | RejectUnknownProperties | bool | false | Block JSON properties that `T` does not have. |
 | StringLengthUnit | StringLengthUnit | Utf16CodeUnits | The unit for string length checks. |
-| JsonSerializerOptions | JsonSerializerOptions | web defaults | Used for deserialization. The guard clones them and makes the clone read-only. |
+| JsonSerializerOptions | JsonSerializerOptions | web defaults | Used for reflection-based deserialization. The guard clones the options at construction. Overloads supplied with `JsonTypeInfo<T>` use that type information for deserialization. |
 
 ### Audit and timeouts
 
@@ -199,7 +203,9 @@ Set the properties, then pass the object to the `OutputGuard` constructor.
 
 ## JSON schema attributes
 
-Put these on the properties of the class you pass to `Evaluate<T>`. A violation blocks the response (OUT015) and the finding carries the JSON pointer.
+Put these on public properties or fields of the type you pass to `Evaluate<T>` or the reflection-based `EvaluateJson<T>` overloads. Checks apply to the top-level JSON object. A violation blocks the response (OUT015) and the finding carries the JSON pointer.
+
+The `JsonTypeInfo<T>` overloads do not inspect these attributes. Use `AddSchema<T>` for schema checks with those overloads; fluent rules also apply to reflection-based overloads.
 
 | Attribute | Parameters | Applies to | Description |
 |---|---|---|---|
@@ -208,6 +214,13 @@ Put these on the properties of the class you pass to `Evaluate<T>`. A violation 
 | OutputStringLength | int min, int max | property or field | The string length must be within the range. |
 | OutputCollectionSize | int min, int max | property or field | The number of items must be within the range. |
 | OutputAllowedValues | params object?[] values | property or field | The value must be one of the listed values. |
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| OutputRangeAttribute.Min / Max | double | constructor values | Inclusive lower and upper numeric bounds. |
+| OutputStringLengthAttribute.Min / Max | int | constructor values | Inclusive lower and upper string length bounds. |
+| OutputCollectionSizeAttribute.Min / Max | int | constructor values | Inclusive lower and upper item-count bounds. |
+| OutputAllowedValuesAttribute.Values | object?[] | constructor values | The allowed values. |
 
 ### JsonSchemaRules&lt;T&gt;
 
@@ -232,7 +245,7 @@ The object passed to the `configure` action of `AddSchema<T>`. Each method retur
 
 ### AuditEvent
 
-An audit event never carries the raw text or the matched value.
+OutputGuard-generated audit events never carry the raw response text or matched values. Caller-created events may contain arbitrary caller-supplied values in their fields; callers are responsible for what they include.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
@@ -242,10 +255,10 @@ An audit event never carries the raw text or the matched value.
 | CorrelationId | string | empty | The same value for every event from one call. |
 | TimestampUtc | DateTimeOffset | none | When the event happened. |
 | Duration | TimeSpan | none | Time spent so far in the call. |
-| Message | string? | null | Optional plain text. |
-| TenantId | string | empty | The tenant of the signed-in user, or blank. |
-| RuleIds | IReadOnlyList&lt;string&gt; | empty | The rule codes behind the event. Codes only, never text. |
-| Details | IReadOnlyDictionary&lt;string, string&gt; | empty | Extra named values that only one component has. Identifiers and codes only, never text. |
+| Message | string? | null | Optional text. OutputGuard-generated messages do not contain response or matched text; caller-supplied messages may contain arbitrary text. |
+| TenantId | string | empty | Tenant field for a manually created event. OutputGuard does not populate it from a principal. |
+| RuleIds | IReadOnlyList&lt;string&gt; | empty | OutputGuard-generated events use rule codes; caller-created events may contain arbitrary values. |
+| Details | IReadOnlyDictionary&lt;string, string&gt; | empty | Extra named values. OutputGuard-generated events use codes and identifiers only; caller-created events may contain arbitrary values. |
 | Decision | Decision | none | The decision of the call. |
 | Stage | OutputStage? | null | The stage of a finding. |
 | RuleCode | string? | null | The rule code of a finding. |
@@ -260,11 +273,11 @@ An audit event never carries the raw text or the matched value.
 
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
-| `FromPrincipal` (static) | `ClaimsPrincipal user`, `string? correlationId = null` | `OutputContext` | none | Builds a context from a signed-in user. `UserId` comes from the name identifier claim (or the name) and is null for an anonymous or null principal. The correlation id is kept. |
+| `FromPrincipal` (static) | `ClaimsPrincipal? user`, `string? correlationId = null` | `OutputContext` | none | Builds a context from a signed-in user. `UserId` comes from the name identifier claim (or the name) and is null for an anonymous or null principal. The correlation id is kept. |
 
 ### DataFenceUser
 
-Builds a `ClaimsPrincipal` for a customer whose own user type is not already a `ClaimsPrincipal`. It stores nothing. Pass the result to `OutputContext.FromPrincipal`.
+Builds a `ClaimsPrincipal` for a customer whose own user type is not already a `ClaimsPrincipal`. It stores nothing. Pass the result directly to an evaluation, or to `OutputContext.FromPrincipal` when you need an explicit context.
 
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
@@ -274,21 +287,21 @@ Builds a `ClaimsPrincipal` for a customer whose own user type is not already a `
 
 ### AuditLog
 
-An `IAuditLog` that writes events to a file, one line per event. You give it a file path, pass it to `OutputGuard`, and read the entries back with its own methods. By default it is a plain log. With `tamperEvident: true` each line is chained to the previous one with a SHA-256 hash, so that an edited, deleted or swapped line can be detected with `Verify`. A tamper-evident log is tamper-evident, not immutable or tamper-proof, and it reduces risk. An optional 32-byte key encrypts every line with AES-GCM.
+An `IAuditLog` that writes events to a file, one line per event. You give it a file path, pass it to `OutputGuard`, and read the entries back with its own methods. By default it is a plain log. With `tamperEvident: true`, each line is chained to the previous one with a SHA-256 hash. `Verify` checks the remaining chain, but cannot detect removal of the final entries without an independently stored checkpoint. The unkeyed chain is not immutable or tamper-proof: someone able to rewrite the log can recompute it. An optional 32-byte key encrypts every line with AES-GCM.
 
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
-| `AuditLog` (constructor) | `string filePath`, `AuditLogMode mode = AuditLogMode.Append`, `bool tamperEvident = false`, `byte[]? encryptionKey = null` | n/a | `ArgumentException` when the path is empty or the key is not 32 bytes | Creates the log. `mode` defaults to `Append`, `tamperEvident` to `false` and `encryptionKey` to `null`. The file is created when the first event is written. In `Create` mode an existing file is replaced. |
+| `AuditLog` (constructor) | `string filePath`, `AuditLogMode mode = AuditLogMode.Append`, `bool tamperEvident = false`, `byte[]? encryptionKey = null` | n/a | `ArgumentNullException` for a null path; `ArgumentException` for an empty or whitespace path or a key not 32 bytes; I/O or access exceptions in `Create` mode | Creates the log. `mode` defaults to `Append`, `tamperEvident` to `false` and `encryptionKey` to `null`. The file is created when the first event is written. In `Create` mode an existing file is deleted at construction. |
 | `Write` | `string message` | `void` | `ArgumentNullException` | Adds a note of your own to the log. |
-| `Write` | `AuditEvent auditEvent` | `void` | `ArgumentNullException`; `InvalidOperationException` when an existing file cannot be read | Appends one event. `OutputGuard` calls this for you. |
-| `Read` | none | `IReadOnlyList<AuditEntry>` | `InvalidOperationException` when the file cannot be read | Returns every entry, oldest first. |
-| `Read` | `AuditEventType type` | `IReadOnlyList<AuditEntry>` | `InvalidOperationException` when the file cannot be read | Returns the entries of one type, oldest first. |
-| `Find` | `string text` | `IReadOnlyList<AuditEntry>` | `ArgumentException` when the text is blank | Returns the entries whose text contains the given text, such as a user, a rule code or a correlation id. The match ignores case. |
-| `Get` | `long number` | `AuditEntry?` | none | Returns the entry with the given number, or `null` when there is none. |
-| `First` | `int count` | `IReadOnlyList<AuditEntry>` | `ArgumentOutOfRangeException` when the count is negative | Returns the oldest entries, oldest first. |
-| `Last` | `int count` | `IReadOnlyList<AuditEntry>` | `ArgumentOutOfRangeException` when the count is negative | Returns the newest entries, oldest of them first. |
-| `Count` | none | `int` | none | Returns the number of entries. |
-| `Verify` | none | `bool` | none | Returns `true` when the whole hash chain is intact. Returns `false` when the log is not tamper-evident, or the file is missing, damaged or edited, or the key is wrong. |
+| `Write` | `AuditEvent auditEvent` | `void` | `ArgumentNullException`; `InvalidOperationException` when an existing file cannot be read; I/O exceptions when writing | Appends one event. `OutputGuard` calls this for you. |
+| `Read` | none | `IReadOnlyList<AuditEntry>` | `InvalidOperationException` when an entry cannot be decoded; I/O exceptions | Returns every entry, oldest first. |
+| `Read` | `AuditEventType type` | `IReadOnlyList<AuditEntry>` | `InvalidOperationException` when an entry cannot be decoded; I/O exceptions | Returns the entries of one type, oldest first. |
+| `Find` | `string text` | `IReadOnlyList<AuditEntry>` | `ArgumentNullException`, `ArgumentException` for empty text, `InvalidOperationException` when an entry cannot be decoded; I/O exceptions | Returns entries whose text contains the given text, ignoring case. Whitespace-only text is accepted. |
+| `Get` | `long number` | `AuditEntry?` | `InvalidOperationException` when an entry cannot be decoded; I/O exceptions | Returns the entry with the given number, or `null` when there is none. |
+| `First` | `int count` | `IReadOnlyList<AuditEntry>` | `ArgumentOutOfRangeException` for a negative count, `InvalidOperationException` when an entry cannot be decoded; I/O exceptions | Returns the oldest entries, oldest first. |
+| `Last` | `int count` | `IReadOnlyList<AuditEntry>` | `ArgumentOutOfRangeException` for a negative count, `InvalidOperationException` when an entry cannot be decoded; I/O exceptions | Returns the newest entries, oldest of them first. |
+| `Count` | none | `int` | `InvalidOperationException` when an entry cannot be decoded; I/O exceptions | Returns the number of entries. |
+| `Verify` | none | `bool` | none | Checks the remaining chain and returns false if verification fails, the file is missing or the log is not tamper-evident. A valid remaining chain does not prove that the end of the log has not been removed. |
 
 | Value of `AuditLogMode` | Description |
 |---|---|
@@ -315,7 +328,7 @@ The `AuditEntry` objects returned by `AuditLog.Read`, `Find`, `Get`, `First` and
 
 `AuditEntry.ToString()` returns the entry as one readable line.
 
-Events never carry the response text or matched values, so neither does the file.
+OutputGuard-generated events do not carry response text or matched values. Caller-created events and notes may contain caller-supplied values, which `AuditLog` writes to the file.
 
 ## Dependency injection
 
@@ -333,7 +346,7 @@ Public constructors and convenience methods that are not listed in the earlier s
 | Type / Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
 | `OutputGuardOptions` (constructor) | none | n/a | none | Creates an options object with the documented defaults. |
-| `OutputFinding` (constructor) | `string ruleCode`, `OutputStage stage`, `Severity severity`, `string message`, `FindingAction action`, `int offset = -1`, `int length = 0`, `string? jsonPointer = null`, `string? maskedPreview = null`, `string? matchSha256 = null` | n/a | none | Creates a finding. It never carries the matched value. |
+| `OutputFinding` (constructor) | `string ruleCode`, `OutputStage stage`, `Severity severity`, `string message`, `FindingAction action`, `int offset = -1`, `int length = 0`, `string? jsonPointer = null`, `string? maskedPreview = null`, `string? matchSha256 = null` | n/a | none | Creates a finding from the supplied values. |
 | `AuditEntry` (constructor) | `long Number`, `DateTimeOffset TimeUtc`, `string Component`, `string Type`, `string CallerId`, `string CorrelationId`, `double DurationMs`, `string TenantId`, `IReadOnlyList<string> RuleIds`, `IReadOnlyDictionary<string, string> Details`, `string? Message` | n/a | none | Creates one audit entry returned from the file log. |
 | `OutputGuardLicenseException` (constructor) | `string message` | n/a | none | Creates the exception and sets `Code` to `OUTL001`. |
 | `OutputRangeAttribute` (constructor) | `double min`, `double max` | n/a | none | Limits a numeric property to the inclusive range. |
@@ -351,7 +364,7 @@ Public constructors and convenience methods that are not listed in the earlier s
 | `DelegateAuditLog.WriteAsync` | `AuditEvent auditEvent`, `CancellationToken cancellationToken = default` | `ValueTask` | delegate exception | Sends the event to the asynchronous delegate when present; otherwise calls the synchronous delegate. |
 | `NullAuditLog.Write` | `AuditEvent auditEvent` | `void` | none | Discards the event. |
 | `DataFenceUser.Create` | `string? userId = null`, `string? tenantId = null`, `IEnumerable<string>? roles = null` | `ClaimsPrincipal` | none | Creates an anonymous principal for a blank user ID, or a signed-in principal with name, name identifier, optional tenant and role claims. |
-| `DataFenceInfo.Report` | none | `string` | none | Returns product, version, company, copyright, runtime, license and loaded-library support information. |
+| `DataFenceInfo.Report` | none | `string` | none | Returns product, version, company, copyright, runtime, license status and loaded component library versions. |
 | `DataFenceLicense.Tag` | `string message` | `string` | none | Returns `message` unchanged. |
 | `DataFenceLicense.TryActivate` | `string licenseKey`, `out string message` | `bool` | none | No-op activation for the free component. Always returns `true` and writes a no-key-needed message. |
 | `DataFenceLicense.TryDeactivate` | `string licenseKey`, `out string message` | `bool` | none | No-op deactivation for the free component. Always returns `true` and writes a no-key-needed message. |
@@ -380,7 +393,33 @@ Public constructors and convenience methods that are not listed in the earlier s
 
 ## Rule codes
 
-See the rule code table in the README. Rule codes are never reused or renumbered once released.
+The public constants are in `RuleCodes`. See the README for their descriptions and default severities. Rule codes are never reused or renumbered once released.
+
+| Constant | Type | Value |
+|---|---|---|
+| MaxLengthExceeded | string | OUT001 |
+| DisallowedControlCharacter | string | OUT002 |
+| UnicodeNormalized | string | OUT003 |
+| CanaryTokenLeak | string | OUT004 |
+| SystemPromptLeak | string | OUT005 |
+| ActiveContent | string | OUT006 |
+| UnauthorizedLink | string | OUT007 |
+| SuspiciousUrlPayload | string | OUT008 |
+| PiiDetected | string | OUT009 |
+| SecretDetected | string | OUT010 |
+| PolicyViolation | string | OUT011 |
+| PolicyCallbackFailed | string | OUT012 |
+| JsonEnvelopeInvalid | string | OUT013 |
+| JsonParseViolation | string | OUT014 |
+| JsonSchemaViolation | string | OUT015 |
+| RegexTimeout | string | OUT016 |
+| LicenseInvalid | string | OUTL001 |
+
+### OutputGuardLicenseException
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| Code | string | OUTL001 | The exception's rule code. |
 
 ## Product information
 
@@ -391,6 +430,7 @@ See the rule code table in the README. Rule codes are never reused or renumbered
 | DataFenceInfo.Company | string | The company that publishes the product. |
 | DataFenceInfo.Copyright | string | The copyright statement. |
 | DataFenceInfo.Runtime | string | The .NET runtime the application runs on. |
+| DataFenceInfo.LicenseStatus | string | The license status as text. |
 | DataFenceInfo.Description | string | One line that identifies the build. |
 | DataFenceInfo.Report() | string | A text report for support. |
 | DataFenceLicense.Status | LicenseStatus | The license status. Always `Licensed`. |

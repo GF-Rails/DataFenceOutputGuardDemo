@@ -28,15 +28,14 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) A signed-in user created with DataFenceUser");
-            // API: OutputGuard, DataFenceUser, OutputContext, OutputFinding, DataFenceUser.Create, OutputContext.FromPrincipal, OutputContext.UserId, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
-            // Creates the signed-in user from a plain user id, without a ClaimsPrincipal.
-            // Approved: the answer has no finding, so it passes. The UserId is bob.
+            // API: OutputGuard, DataFenceUser, OutputFinding, DataFenceUser.Create, Evaluate, OutputEvaluationResult.Decision, OutputEvaluationResult.SanitizedText, OutputEvaluationResult.Findings, OutputFinding.RuleCode, OutputFinding.Message
+            // Creates a signed-in principal from a plain user id and passes it directly.
+            // Approved: the answer has no finding, so it passes. The user id is bob.
 
             var user2 = DataFenceUser.Create("bob");
-            var context2 = OutputContext.FromPrincipal(user2);
 
-            var result2 = guard.Evaluate("Your order shipped yesterday.", context2);
-            Console.WriteLine("   UserId:   " + context2.UserId);
+            var result2 = guard.Evaluate("Your order shipped yesterday.", user2);
+            Console.WriteLine("   UserId:   " + user2.Identity?.Name);
             Console.WriteLine("   Decision: " + result2.Decision);
             Console.WriteLine("   Text:     " + result2.SanitizedText);
             foreach (OutputFinding f in result2.Findings)

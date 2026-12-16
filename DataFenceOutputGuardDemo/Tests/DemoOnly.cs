@@ -1,4 +1,4 @@
-// DataFenceComponents Copyright (c) 2026 All rights reserved.
+﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using System.Security.Claims;
 using DataFence.OutputGuard;
 
