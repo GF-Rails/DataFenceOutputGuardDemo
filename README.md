@@ -42,7 +42,7 @@ Install the matching package with `dotnet add package Microsoft.Extensions.Depen
 
 When upgrading from a release with a separate DI DLL, rebuild against the new release and remove any manual reference to `DataFence.OutputGuard.DependencyInjection.dll`. The `using DataFence.OutputGuard.DependencyInjection;` statement remains valid.
 
-A bad response never throws. It returns `Decision.Blocked`. One instance is safe for concurrent use.
+Blocked content returns `Decision.Blocked`. Null arguments and invalid options can throw exceptions; asynchronous cancellation throws `OperationCanceledException`. One instance is safe for concurrent use.
 
 ## Options are fixed at construction
 
@@ -145,4 +145,4 @@ The chain reduces risk but is not immutable or tamper-proof. `Verify` checks the
 
 You can also read the log back with `AuditLog` itself: `Read()` returns every entry, `Read(type)` the entries of one type, `Find("text")` the entries that mention a text, `Get(number)` one entry, `First(count)` and `Last(count)` the oldest and newest entries, and `Count()` the number of entries. `Write("note")` adds a note of your own. `AuditLogMode.Append` continues an existing file and `AuditLogMode.Create` starts a new one.
 
-Release version: 1.1.7
+Release version: 1.1.8

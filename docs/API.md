@@ -12,7 +12,7 @@ OutputGuard copies its options when you create it, and validates them at that po
 
 ## OutputGuard
 
-One instance is safe for concurrent use. A bad response never throws. It returns `Decision.Blocked`.
+One instance is safe for concurrent use. Blocked content returns `Decision.Blocked`. Null arguments and invalid options can throw exceptions; asynchronous cancellation throws `OperationCanceledException`.
 
 ### Constructors
 
